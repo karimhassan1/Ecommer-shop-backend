@@ -76,47 +76,67 @@ class FabricTypeTest extends TestCase
     public function test_a_seller_is_offered_the_whole_active_list_including_unused_fabrics(): void
     {
         $seller = $this->staffUser(RoleSeeder::SELLER);
-        $cotton = FabricType::create(['name' => 'Cotton']);
+
+        // `clothingProduct` seeds the master fabric list (8 rows, including
+        // Cotton and Boski), so the fixtures are looked up rather than created.
+        $cotton = FabricType::firstOrCreate(['name' => 'Cotton']);
 
         $this->clothingProduct(['seller_id' => $seller->id, 'fabric_type_id' => $cotton->id]);
 
         // Neither of these is used by any product: both must still be pickable
-        // on the product form, which is what used to fail for a seller.
-        FabricType::create(['name' => 'Boski']);
-        FabricType::create(['name' => 'Khaddar']);
+        // on the product form, which is exactly what used to fail for a seller.
+        FabricType::firstOrCreate(['name' => 'Boski']);
+        FabricType::firstOrCreate(['name' => 'Khaddar']);
 
-        $this->actingAs($seller)
+        $response = $this->actingAs($seller)
             ->graphQL(/** @lang GraphQL */ '
                 query FabricTypes {
                     AdminFabricTypes { name product_count }
                 }
             ')
-            ->assertJsonMissingPath('errors')
-            ->assertJsonCount(3, 'data.AdminFabricTypes')
-            ->assertJsonPath('data.AdminFabricTypes.0.name', 'Boski')
-            ->assertJsonPath('data.AdminFabricTypes.0.product_count', 0)
-            ->assertJsonPath('data.AdminFabricTypes.1.name', 'Cotton')
-            ->assertJsonPath('data.AdminFabricTypes.1.product_count', 1)
-            ->assertJsonPath('data.AdminFabricTypes.2.name', 'Khaddar');
+            ->assertJsonMissingPath('errors');
+
+        /** @var array<int, array{name: string, product_count: int}> $rows */
+        $rows = $response->json('data.AdminFabricTypes');
+
+        // A seller gets the entire active list — not only the fabrics they
+        // already sell — so a newly created one is pickable straight away.
+        $this->assertSame(
+            FabricType::where('is_active', true)->count(),
+            count($rows),
+        );
+
+        $byName = collect($rows)->keyBy('name');
+
+        $this->assertTrue($byName->has('Boski'));
+        $this->assertSame(0, $byName['Boski']['product_count']);
+        $this->assertSame(0, $byName['Khaddar']['product_count']);
+        // The count is scoped to the seller's own catalogue.
+        $this->assertSame(1, $byName['Cotton']['product_count']);
     }
 
     public function test_a_seller_count_only_counts_their_own_products(): void
     {
         $seller = $this->staffUser(RoleSeeder::SELLER);
         $otherSeller = $this->staffUser(RoleSeeder::SELLER);
-        $cotton = FabricType::create(['name' => 'Cotton']);
+
+        $cotton = FabricType::firstOrCreate(['name' => 'Cotton']);
 
         $this->clothingProduct(['seller_id' => $otherSeller->id, 'fabric_type_id' => $cotton->id]);
 
-        $this->actingAs($seller)
+        $response = $this->actingAs($seller)
             ->graphQL(/** @lang GraphQL */ '
                 query AdminFabricTypes {
                     AdminFabricTypes { name product_count }
                 }
             ')
-            ->assertJsonMissingPath('errors')
-            ->assertJsonPath('data.AdminFabricTypes.0.name', 'Cotton')
-            ->assertJsonPath('data.AdminFabricTypes.0.product_count', 0);
+            ->assertJsonMissingPath('errors');
+
+        /** @var array<int, array{name: string, product_count: int}> $rows */
+        $rows = $response->json('data.AdminFabricTypes');
+
+        // Another seller's product must not be counted for this one.
+        $this->assertSame(0, collect($rows)->firstWhere('name', 'Cotton')['product_count']);
     }
 
     public function test_a_retired_fabric_is_not_offered(): void

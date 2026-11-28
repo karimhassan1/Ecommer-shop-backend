@@ -78,6 +78,11 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         'discount_percent' => 'Int!',
         'sizes' => '[String!]!',
         'card_images' => '[String!]!',
+        // What an interactive card needs to swap its picture when the shopper
+        // picks a colour or size: one row per variant, with that variant's own
+        // gallery. Deliberately flat and small — a card never walks a tree.
+        // (`colors` / `volumes` above already describe the pickers themselves.)
+        'card_variants' => '[ProductCardVariant!]!',
     ],
 )]
 class Product extends Model
@@ -514,6 +519,42 @@ class Product extends Model
             ->map(fn (ProductVariant $variant): ?string => $variant->size?->name ?? $variant->volume?->label)
             ->filter()
             ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * One row per variant, for the interactive product card.
+     *
+     * The card lets a shopper pick a colour (and a size) before opening the
+     * product, so it needs to know which photo belongs to which combination.
+     * This is the same information `colors` / `volumes` carry, flattened so the
+     * carousel can look a gallery up by colour+size without walking a tree.
+     *
+     * Only the variant's own photos are included: a card that showed every
+     * variant's gallery for every colour would lie about what is on offer.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getCardVariantsAttribute(): array
+    {
+        return $this->variants
+            ->map(fn (ProductVariant $variant): array => [
+                'id' => (int) $variant->id,
+                'color_id' => $variant->color_id === null ? null : (int) $variant->color_id,
+                'size_id' => $variant->size_id === null ? null : (int) $variant->size_id,
+                'volume_id' => $variant->volume_id === null ? null : (int) $variant->volume_id,
+                'color_name' => $variant->color?->name,
+                'size_label' => $variant->size?->name ?? $variant->volume?->label,
+                'hex' => $variant->color?->hex,
+                'in_stock' => $variant->in_stock,
+                'price' => (float) $variant->final_price,
+                'was_price' => $variant->is_discounted ? (float) $variant->price : null,
+                'discount_percent' => (int) $variant->discount_percent,
+                'image_urls' => array_values(array_filter($variant->image_urls)),
+            ])
+            // In-stock combinations first, so a card opens on something buyable.
+            ->sortByDesc(fn (array $row): bool => $row['in_stock'])
             ->values()
             ->all();
     }

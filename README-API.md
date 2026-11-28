@@ -354,6 +354,27 @@ Derived, read-only helpers on `Product`: `lowest_price`, `primary_image`,
 `total_stock`, `in_stock`, `discount_percent`, `default_variant_id`,
 `default_variant`, `colors` (clothing: colour → sizes) and `volumes` (perfume).
 
+`card_images` is the flat photo list a listing card carousels through.
+`card_variants` is its interactive counterpart: one row per variant carrying
+`color_id`, `size_id`/`volume_id`, `color_name`, `size_label`, `hex`, `in_stock`,
+`price`, `was_price`, `discount_percent` and that variant's own `image_urls`, with
+buyable rows first. A card uses it to swap the picture and the price the moment a
+shopper picks a colour or size, and to add exactly that combination to the bag —
+no second request and no variant tree.
+
+```graphql
+query {
+  BrowseProducts(first: 8, type: "clothing") {
+    data {
+      id
+      name
+      card_images
+      card_variants { color_id color_name size_id size_label hex in_stock price image_urls }
+    }
+  }
+}
+```
+
 ### Variants are the unit of stock and price
 
 `product_variants` holds one row per buyable option. Cart lines and order lines
