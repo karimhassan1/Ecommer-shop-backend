@@ -2,11 +2,8 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 /**
  * The six digit code that finishes a password reset.
@@ -15,10 +12,8 @@ use Illuminate\Queue\SerializesModels;
  * on the "reset password" screen together with their new password, so the mail
  * works on whatever device they read it on.
  */
-class PasswordResetCodeMail extends Mailable
+class PasswordResetCodeMail extends BrandedMail
 {
-    use Queueable, SerializesModels;
-
     public function __construct(
         public string $customerName,
         public string $code,
@@ -28,7 +23,10 @@ class PasswordResetCodeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Your password reset code',
+            // Dated because the same customer can ask for a second code an hour
+            // after the first: two identical subjects in one mailbox is exactly
+            // the pattern a bulk filter looks for.
+            subject: $this->datedSubject('Your password reset code'),
         );
     }
 
@@ -36,6 +34,7 @@ class PasswordResetCodeMail extends Mailable
     {
         return new Content(
             view: 'emails.password-reset-code',
+            text: 'emails.text.password-reset-code',
             with: [
                 'customerName' => $this->customerName,
                 'code' => $this->code,

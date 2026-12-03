@@ -2,16 +2,11 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class WelcomeMail extends Mailable
+class WelcomeMail extends BrandedMail
 {
-    use Queueable, SerializesModels;
-
     public function __construct(
         public string $customerName,
         public string $shopUrl,
@@ -20,7 +15,7 @@ class WelcomeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Welcome to '.config('mail.branding.name').'!',
+            subject: 'Welcome to '.$this->brandName().'!',
         );
     }
 
@@ -28,6 +23,7 @@ class WelcomeMail extends Mailable
     {
         return new Content(
             view: 'emails.welcome',
+            text: 'emails.text.welcome',
             with: [
                 'customerName' => $this->customerName,
                 'shopUrl' => $this->shopUrl,

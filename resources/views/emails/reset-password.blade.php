@@ -7,7 +7,7 @@
 
     <p style="margin:0 0 16px 0;font-size:15px;line-height:24px;color:#4b5563;">
         Hi {{ $customerName }}, we received a request to reset the password for your
-        {{ config('mail.branding.name') }} account. This link expires in
+        {{ config('shop.brand.sentence_name') }} account. This link expires in
         <strong>{{ $expiresInMinutes }} minutes</strong>.
     </p>
 

@@ -7,7 +7,7 @@
 
     <p style="margin:0 0 20px 0;font-size:15px;line-height:24px;color:#4b5563;">
         Hi {{ $customerName }}, use the code below to choose a new password for your
-        {{ config('mail.branding.name') }} account.
+        {{ config('shop.brand.sentence_name') }} account.
     </p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">

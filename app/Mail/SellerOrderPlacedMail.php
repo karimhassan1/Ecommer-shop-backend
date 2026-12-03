@@ -3,12 +3,11 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\User;
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 
 /**
  * "You have a new order" notification for a product seller.
@@ -17,12 +16,10 @@ use Illuminate\Queue\SerializesModels;
  * them, so a seller never learns what else the customer bought from someone
  * else.
  */
-class SellerOrderPlacedMail extends Mailable
+class SellerOrderPlacedMail extends BrandedMail
 {
-    use Queueable, SerializesModels;
-
     /**
-     * @param  \Illuminate\Support\Collection<int, \App\Models\OrderItem>  $lines
+     * @param  Collection<int, OrderItem>  $lines
      */
     public function __construct(
         public Order $order,
@@ -42,6 +39,7 @@ class SellerOrderPlacedMail extends Mailable
     {
         return new Content(
             view: 'emails.seller-order-placed',
+            text: 'emails.text.seller-order-placed',
             with: [
                 'order' => $this->order,
                 'seller' => $this->seller,

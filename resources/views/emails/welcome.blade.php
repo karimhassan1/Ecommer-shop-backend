@@ -6,7 +6,7 @@
     <h1 style="margin:0 0 16px 0;font-size:24px;color:#020b44;">Welcome aboard, {{ $customerName }} 🎉</h1>
 
     <p style="margin:0 0 16px 0;font-size:15px;line-height:24px;color:#4b5563;">
-        Thanks for creating an account at {{ config('mail.branding.name') }}. Your account is ready —
+        Thanks for creating an account at {{ config('shop.brand.sentence_name') }}. Your account is ready —
         you can now save designs, track orders and check out faster.
     </p>
 

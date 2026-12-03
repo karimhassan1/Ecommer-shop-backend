@@ -849,14 +849,69 @@ Set the credentials in `.env`:
 
 ```dotenv
 MAIL_MAILER=smtp
-MAIL_HOST=smtp.your-provider.com
+MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
-MAIL_USERNAME=your-smtp-user
-MAIL_PASSWORD=your-smtp-password
+MAIL_SCHEME=null            # STARTTLS on 587; use smtps for 465
+MAIL_USERNAME=hello@your-domain.com
+MAIL_PASSWORD=your-app-password   # a Google App Password, never the account password
 MAIL_FROM_ADDRESS="hello@your-domain.com"
-MAIL_FROM_NAME="${APP_NAME}"
-FRONTEND_URL=http://localhost:9100   # email links point here
+MAIL_FROM_NAME="ARSH Wear & Fragrance"
+MAIL_REPLY_TO_ADDRESS="support@your-domain.com"
+MAIL_REPLY_TO_NAME="ARSH Wear & Fragrance"
+FRONTEND_URL=https://your-domain.com   # email links point here
 ```
+
+### Stopping mail from landing in spam
+
+Filters decide on three things — who sent it, whether the sender is allowed to
+send it, and whether the message looks like bulk mail. The middle one cannot be
+fixed in PHP; it is DNS, and it is the one that decides most cases.
+
+**1. The From address must be a domain you control and can authenticate.** A
+`@gmail.com` From address, a `.pk` mailbox, or any address whose domain has no
+SPF/DKIM records fails DMARC at the receiver, and a DMARC failure is close to a
+guaranteed spam folder. Send as `hello@your-domain.com`, never as the Gmail
+address the account happens to be.
+
+**2. Publish the three DNS records for the sending domain** (the values Gmail's
+*Apps → Google Workspace → Gmail → Authenticate email* screen generates):
+
+| Record | Name | Purpose |
+| --- | --- | --- |
+| SPF | `TXT @` → `v=spf1 include:_spf.google.com ~all` | only Google may send as you |
+| DKIM | `TXT google._domainkey` | signs every message (proves it was not altered) |
+| DMARC | `TXT _dmarc` → `v=DMARC1; p=none; rua=mailto:dmarc@your-domain.com` | what to do when 1 or 2 fail |
+
+Start DMARC at `p=none` with a reporting address, watch the reports for a week,
+then move to `p=quarantine` once everything passes. A mailbox on `gmail.com`
+itself can never carry your own DKIM, which is why step 1 matters most.
+
+**3. What the code already does** (`App\Mail\BrandedMail`):
+
+- **From is a name and an address**, not a bare address, and the local part is
+  `hello@`, not `no-reply@` — `no-reply` is scored as bulk mail.
+- **Reply-To is a mailbox that accepts replies.** Only one is set: declaring the
+  address as a `reply_to` key in `config/mail.php` makes Laravel add it as a
+  mailer-wide global *and* again per message, so each mail carried two identical
+  Reply-To headers. The address therefore lives in `config/shop/brand.php`.
+- **Every message has a Date and a Message-ID**, the latter on a real domain.
+  A `Message-ID` ending in `@localhost` is flagged as forged by several rulesets.
+- **Every message is `multipart/alternative`** with a real `text/plain` part.
+  HTML-only mail is one of the cheapest bulk signals a filter can use, and a text
+  part must not contain HTML entities (`&amp;`) or table markup.
+- **The preheader is filled in**, so the inbox does not invent one.
+- **A resend is not byte identical**: code and reset subjects carry the date
+  (`Your password reset code (12 Mar 2026)`), which keeps them out of the
+  duplicate-fingerprint bucket while still threading in Gmail.
+- **`MAIL_EHLO_DOMAIN`** should match the sending domain; a HELO name that does
+  not resolve fails the receiver's reverse-DNS check.
+- Mail is queued (`SendTransactionalEmail`), so a slow SMTP server cannot delay
+  a sign-up or a checkout; failures are logged, never raised at the customer.
+
+Gmail also scores *reputation*, not just configuration. A brand new domain that
+starts sending verification codes to people who never asked for them will be
+filtered until it has a sending history: send to real customers who opted in,
+do not buy lists, and keep the volume steady for the first weeks.
 
 ### Where enforcement happens
 

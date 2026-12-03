@@ -109,8 +109,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', 'Example'),
+        'address' => env('MAIL_FROM_ADDRESS', 'hello@arshwearfragrance.test'),
+        'name' => env('MAIL_FROM_NAME', 'ARSH Wear & Fragrance'),
     ],
 
     /*
@@ -121,13 +121,34 @@ return [
     | Values used inside the transactional email templates so the shop keeps a
     | consistent look without duplicating strings in every Mailable.
     |
+    | The name is deliberately *not* derived from APP_NAME any more: APP_NAME is
+    | infrastructure level and can still carry a leftover value from an older
+    | deployment, which then leaked an old brand into the mail header, the mail
+    | footer and the sender name customers see in their inbox.
+    |
     */
 
     'branding' => [
-        'name' => env('MAIL_BRAND_NAME', env('APP_NAME', 'ARSH Wear & Fragrance')),
-        'support_email' => env('MAIL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
-        'support_phone' => env('MAIL_SUPPORT_PHONE', '+1 (555) 010-2030'),
+        'name' => env('MAIL_BRAND_NAME', 'ARSH Wear & Fragrance'),
+        'support_email' => env('MAIL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'support@arshwearfragrance.pk')),
+        'support_phone' => env('MAIL_SUPPORT_PHONE', '+92 300 1234567'),
         'frontend_url' => env('FRONTEND_URL', 'http://localhost:9000'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Deliverability
+    |--------------------------------------------------------------------------
+    |
+    | A From header that looks hand written ("ARSH Wear & Fragrance
+    | <hello@…>") reads better than a bare address, and the local part is
+    | routinely scored: `no-reply@` tells a filter the mail is bulk, so the shop
+    | sends from `hello@` and takes replies on `support@`.
+    |
+    | The reply address itself lives in config/shop/brand.php: this file must
+    | not declare a `reply_to` key, because Laravel treats that as a mailer-wide
+    | global and then every message carries the header twice.
+    |
+    */
 
 ];

@@ -3,24 +3,21 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\User;
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 
 /**
  * "An order with your products moved on" notification for a seller.
  *
  * Carries only the seller's own lines, like SellerOrderPlacedMail.
  */
-class SellerOrderStatusMail extends Mailable
+class SellerOrderStatusMail extends BrandedMail
 {
-    use Queueable, SerializesModels;
-
     /**
-     * @param  \Illuminate\Support\Collection<int, \App\Models\OrderItem>  $lines
+     * @param  Collection<int, OrderItem>  $lines
      */
     public function __construct(
         public Order $order,
@@ -40,6 +37,7 @@ class SellerOrderStatusMail extends Mailable
     {
         return new Content(
             view: 'emails.seller-order-status',
+            text: 'emails.text.seller-order-status',
             with: [
                 'order' => $this->order,
                 'seller' => $this->seller,

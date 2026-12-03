@@ -3,16 +3,11 @@
 namespace App\Mail;
 
 use App\Models\ContactMessage;
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class ContactMessageMail extends Mailable
+class ContactMessageMail extends BrandedMail
 {
-    use Queueable, SerializesModels;
-
     public function __construct(
         public ContactMessage $contact,
     ) {}
@@ -21,6 +16,9 @@ class ContactMessageMail extends Mailable
     {
         return new Envelope(
             subject: 'New contact message: '.$this->contact->subject,
+            // The one mail whose reply belongs to the customer, not the shop.
+            // BrandedMail keeps a Reply-To the mailable set itself, so the
+            // configured support mailbox never replaces this.
             replyTo: [$this->contact->email],
         );
     }
@@ -29,6 +27,7 @@ class ContactMessageMail extends Mailable
     {
         return new Content(
             view: 'emails.contact-message',
+            text: 'emails.text.contact-message',
             with: [
                 'contact' => $this->contact,
             ],
