@@ -97,11 +97,12 @@ class BrandTest extends TestCase
 
         $this->actingAs($this->adminUser())
             ->graphQL(/** @lang GraphQL */ '
-                query { AdminBrands { name product_count } }
+                query { AdminBrands { data { name product_count } paginatorInfo { total } } }
             ')
             ->assertJsonMissingPath('errors')
-            ->assertJsonPath('data.AdminBrands.0.name', 'Rosera Bloom')
-            ->assertJsonPath('data.AdminBrands.0.product_count', 1);
+            ->assertJsonPath('data.AdminBrands.data.0.name', 'Rosera Bloom')
+            ->assertJsonPath('data.AdminBrands.data.0.product_count', 1)
+            ->assertJsonPath('data.AdminBrands.paginatorInfo.total', 1);
     }
 
     public function test_a_product_can_be_saved_without_a_brand(): void
@@ -198,7 +199,7 @@ class BrandTest extends TestCase
         Brand::create(['name' => 'Rosera Bloom']);
 
         $this->graphQL(/** @lang GraphQL */ '
-            query { AdminBrands { id name } }
+            query { AdminBrands { data { id name } } }
         ')->assertJsonPath('errors.0.message', function (string $message): bool {
             return str_contains($message, 'Unauthenticated')
                 || str_contains($message, 'not allowed');

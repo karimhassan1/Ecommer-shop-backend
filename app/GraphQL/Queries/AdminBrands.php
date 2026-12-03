@@ -12,18 +12,26 @@ use Nodesol\LaraQL\Attributes\Query;
  * Unlike the storefront's brand facet (which hides brands nothing is filed
  * under) this lists the whole table, so an administrator can see a label they
  * created but have not used yet.
+ *
+ * The listing is paginated server-side: `first` is clamped so a caller cannot
+ * ask for the whole table in one page.
  */
 #[Query(
     name: 'AdminBrands',
     query: '@field(resolver:"AdminBrands") @guard @permission(require: ["brand.view"])',
     filters: [
         'search: String',
+        'page: Int',
+        'first: Int! = 20',
     ],
-    return_type: '[Brand!]!',
+    return_type: 'BrandPaginator!',
 )]
 class AdminBrands
 {
     use AuthorizesAdmin;
+
+    /** Hard ceiling on `first`, so one request can never load the whole table. */
+    public const MAX_PER_PAGE = 100;
 
     /** @param array{} $args */
     public function __invoke($root, array $args)
@@ -53,6 +61,9 @@ class AdminBrands
                 });
             })
             ->orderBy('name')
-            ->get();
+            ->paginate(
+                perPage: min((int) ($args['first'] ?? 20), self::MAX_PER_PAGE),
+                page: isset($args['page']) ? max(1, (int) $args['page']) : null,
+            );
     }
 }

@@ -17,18 +17,26 @@ use Nodesol\LaraQL\Attributes\Query;
  * Only the *count* is narrowed for a seller (it reports the products they sell,
  * not the whole shop), because filtering the rows the same way made a brand new
  * fabric invisible to the person who created it — it has no products yet.
+ *
+ * The listing is paginated server-side: `first` is clamped so a caller cannot
+ * ask for the whole table in one page.
  */
 #[Query(
     name: 'AdminFabricTypes',
     query: '@field(resolver:"AdminFabricTypes") @guard @permission(require: ["product.view"])',
     filters: [
         'search: String',
+        'page: Int',
+        'first: Int! = 20',
     ],
-    return_type: '[FabricType!]!',
+    return_type: 'FabricTypePaginator!',
 )]
 class AdminFabricTypes
 {
     use AuthorizesAdmin;
+
+    /** Hard ceiling on `first`, so one request can never load the whole table. */
+    public const MAX_PER_PAGE = 100;
 
     /** @param array{} $args */
     public function __invoke($root, array $args)
@@ -56,6 +64,9 @@ class AdminFabricTypes
             })
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->paginate(
+                perPage: min((int) ($args['first'] ?? 20), self::MAX_PER_PAGE),
+                page: isset($args['page']) ? max(1, (int) $args['page']) : null,
+            );
     }
 }

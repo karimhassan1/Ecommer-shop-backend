@@ -110,7 +110,7 @@ class CategoryTest extends TestCase
         Category::create(['name' => 'Pret', 'type' => 'clothing']);
 
         $this->graphQL(/** @lang GraphQL */ '
-            query { AdminCategories { id name } }
+            query { AdminCategories { data { id name } } }
         ')->assertJsonPath('errors.0.message', function (string $message): bool {
             return str_contains($message, 'Unauthenticated')
                 || str_contains($message, 'not allowed');

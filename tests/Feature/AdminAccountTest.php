@@ -192,14 +192,14 @@ class AdminAccountTest extends TestCase
         $theirProduct->brands()->attach($theirBrand->id);
 
         $this->actingAs($seller)
-            ->graphQL(/** @lang GraphQL */ 'query { AdminBrands { name } }')
-            ->assertJsonPath('data.AdminBrands.0.name', 'My Label')
-            ->assertJsonCount(1, 'data.AdminBrands');
+            ->graphQL(/** @lang GraphQL */ 'query { AdminBrands { data { name } paginatorInfo { total } } }')
+            ->assertJsonPath('data.AdminBrands.data.0.name', 'My Label')
+            ->assertJsonCount(1, 'data.AdminBrands.data');
 
         // The administrator still sees both.
         $this->actingAs($this->adminUser())
-            ->graphQL(/** @lang GraphQL */ 'query { AdminBrands { name } }')
-            ->assertJsonCount(2, 'data.AdminBrands');
+            ->graphQL(/** @lang GraphQL */ 'query { AdminBrands { data { name } } }')
+            ->assertJsonCount(2, 'data.AdminBrands.data');
     }
 
     /** Attach one review to a product. */

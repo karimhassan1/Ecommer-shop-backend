@@ -23,7 +23,20 @@ class AdminUserSeeder extends Seeder
     /** The shop owner's account. */
     public const ADMIN_EMAIL = 'karimhassan263372@gmail.com';
 
-    /** Accounts created by earlier versions of this seeder. */
+    /**
+     * Accounts created by earlier versions of this seeder.
+     *
+     * Re-seeding a database that still holds one of these disables it: the
+     * admin flag goes, every role is stripped and the account can no longer
+     * sign in, so no shared demo back door survives an upgrade.
+     */
+    public const RETIRED_EMAILS = [
+        'admin@roserabloom.test',
+        'manager@roserabloom.test',
+        'catalog@roserabloom.test',
+        'support@roserabloom.test',
+        'seller@roserabloom.test',
+    ];
 
     public function run(): void
     {
@@ -34,6 +47,18 @@ class AdminUserSeeder extends Seeder
             PermissionSeeder::class,
             RoleSeeder::class,
         ]);
+
+        // Retire the old demo accounts in place: suspending them (rather than
+        // deleting) keeps any orders they placed readable for reporting, while
+        // the suspended-account check in `Login` keeps them out.
+        User::withoutTimestamps(function (): void {
+            User::whereIn('email', self::RETIRED_EMAILS)
+                ->update(['is_admin' => false, 'is_active' => false]);
+
+            User::whereIn('email', self::RETIRED_EMAILS)
+                ->get()
+                ->each(fn (User $user) => $user->syncRoles([]));
+        });
 
         $admin = User::updateOrCreate(
             ['email' => self::ADMIN_EMAIL],
