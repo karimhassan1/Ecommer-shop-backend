@@ -1,2 +1,8 @@
+# This host only answers GraphQL for the storefront SPA.
+#
+# It is not a site: there is nothing here to read, and every JSON response is a
+# duplicate of the shop's real pages from a crawler's point of view. Leaving it
+# crawlable spent the site's crawl budget on `/graphql` responses and put the
+# framework's welcome page into the index (it used to sit at `/`).
 User-agent: *
-Disallow:
+Disallow: /
