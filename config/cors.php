@@ -25,6 +25,7 @@ return [
         'http://127.0.0.1:9000',
         'http://localhost:8080',
         'https://arshcollection.com',
+        'https://www.arshcollection.com',
     ])),
 
     'allowed_origins_patterns' => [
