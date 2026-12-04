@@ -66,11 +66,11 @@ class FabricTypeTest extends TestCase
         $this->actingAs($this->adminUser())
             ->graphQL(/** @lang GraphQL */ '
                 query FabricTypes {
-                    AdminFabricTypes { id name }
+                    AdminFabricTypes(first: 100) { data { id name } }
                 }
             ')
             ->assertJsonMissingPath('errors')
-            ->assertJsonPath('data.AdminFabricTypes.0.name', 'Karandi');
+            ->assertJsonPath('data.AdminFabricTypes.data.0.name', 'Karandi');
     }
 
     public function test_a_seller_is_offered_the_whole_active_list_including_unused_fabrics(): void
@@ -91,13 +91,13 @@ class FabricTypeTest extends TestCase
         $response = $this->actingAs($seller)
             ->graphQL(/** @lang GraphQL */ '
                 query FabricTypes {
-                    AdminFabricTypes { name product_count }
+                    AdminFabricTypes(first: 100) { data { name product_count } }
                 }
             ')
             ->assertJsonMissingPath('errors');
 
         /** @var array<int, array{name: string, product_count: int}> $rows */
-        $rows = $response->json('data.AdminFabricTypes');
+        $rows = $response->json('data.AdminFabricTypes.data');
 
         // A seller gets the entire active list — not only the fabrics they
         // already sell — so a newly created one is pickable straight away.
@@ -127,13 +127,13 @@ class FabricTypeTest extends TestCase
         $response = $this->actingAs($seller)
             ->graphQL(/** @lang GraphQL */ '
                 query AdminFabricTypes {
-                    AdminFabricTypes { name product_count }
+                    AdminFabricTypes(first: 100) { data { name product_count } }
                 }
             ')
             ->assertJsonMissingPath('errors');
 
         /** @var array<int, array{name: string, product_count: int}> $rows */
-        $rows = $response->json('data.AdminFabricTypes');
+        $rows = $response->json('data.AdminFabricTypes.data');
 
         // Another seller's product must not be counted for this one.
         $this->assertSame(0, collect($rows)->firstWhere('name', 'Cotton')['product_count']);
@@ -147,13 +147,13 @@ class FabricTypeTest extends TestCase
         $this->actingAs($this->adminUser())
             ->graphQL(/** @lang GraphQL */ '
                 query AdminFabricTypes {
-                    AdminFabricTypes { name is_active }
+                    AdminFabricTypes { data { name is_active } }
                 }
             ')
             ->assertJsonMissingPath('errors')
-            ->assertJsonCount(1, 'data.AdminFabricTypes')
-            ->assertJsonPath('data.AdminFabricTypes.0.name', 'Cotton')
-            ->assertJsonPath('data.AdminFabricTypes.0.is_active', true);
+            ->assertJsonCount(1, 'data.AdminFabricTypes.data')
+            ->assertJsonPath('data.AdminFabricTypes.data.0.name', 'Cotton')
+            ->assertJsonPath('data.AdminFabricTypes.data.0.is_active', true);
     }
 
     public function test_the_admin_list_can_be_searched(): void
@@ -164,12 +164,12 @@ class FabricTypeTest extends TestCase
         $this->actingAs($this->adminUser())
             ->graphQL(/** @lang GraphQL */ '
                 query AdminFabricTypes($search: String) {
-                    AdminFabricTypes(search: $search) { name }
+                    AdminFabricTypes(search: $search) { data { name } }
                 }
             ', ['search' => 'khad'])
             ->assertJsonMissingPath('errors')
-            ->assertJsonCount(1, 'data.AdminFabricTypes')
-            ->assertJsonPath('data.AdminFabricTypes.0.name', 'Khaddar');
+            ->assertJsonCount(1, 'data.AdminFabricTypes.data')
+            ->assertJsonPath('data.AdminFabricTypes.data.0.name', 'Khaddar');
     }
 
     public function test_a_product_carries_its_fabric_type_to_the_product_page(): void
@@ -234,7 +234,7 @@ class FabricTypeTest extends TestCase
         FabricType::create(['name' => 'Cotton']);
 
         $this->graphQL(/** @lang GraphQL */ '
-            query { AdminFabricTypes { id name } }
+            query { AdminFabricTypes { data { id name } } }
         ')->assertJsonPath('errors.0.message', function (string $message): bool {
             return str_contains($message, 'Unauthenticated')
                 || str_contains($message, 'not allowed');

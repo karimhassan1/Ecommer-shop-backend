@@ -12,6 +12,9 @@ use Nodesol\LaraQL\Attributes\Query;
  *
  * Unlike `CategoryList` (which the storefront uses for navigation) this is
  * staff-only and includes categories that hold no products yet.
+ *
+ * The listing is paginated server-side: `first` is clamped so a caller cannot
+ * ask for the whole table in one page.
  */
 #[Query(
     name: 'AdminCategories',
@@ -19,12 +22,17 @@ use Nodesol\LaraQL\Attributes\Query;
     filters: [
         'type: String',
         'search: String',
+        'page: Int',
+        'first: Int! = 20',
     ],
-    return_type: '[Category!]!',
+    return_type: 'CategoryPaginator!',
 )]
 class AdminCategories
 {
     use AuthorizesAdmin;
+
+    /** Hard ceiling on `first`, so one request can never load the whole table. */
+    public const MAX_PER_PAGE = 100;
 
     /** @param array{} $args */
     public function __invoke($root, array $args)
@@ -60,6 +68,9 @@ class AdminCategories
             ->orderBy('type')
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->paginate(
+                perPage: min((int) ($args['first'] ?? 20), self::MAX_PER_PAGE),
+                page: isset($args['page']) ? max(1, (int) $args['page']) : null,
+            );
     }
 }
