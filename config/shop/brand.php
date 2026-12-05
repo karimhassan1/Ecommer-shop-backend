@@ -23,7 +23,7 @@ return [
     */
     'sentence_name' => env('MAIL_BRAND_SENTENCE_NAME', 'ARSH wear & fragrance'),
 
-    'support_email' => env('MAIL_SUPPORT_EMAIL', 'support@arshwearfragrance.pk'),
+    'support_email' => env('MAIL_SUPPORT_EMAIL', 'arshwareandfragrance@gmail.com'),
 
     /*
     |--------------------------------------------------------------------------

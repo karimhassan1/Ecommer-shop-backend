@@ -130,8 +130,8 @@ return [
 
     'branding' => [
         'name' => env('MAIL_BRAND_NAME', 'ARSH Wear & Fragrance'),
-        'support_email' => env('MAIL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'support@arshwearfragrance.pk')),
-        'support_phone' => env('MAIL_SUPPORT_PHONE', '+92 300 1234567'),
+        'support_email' => env('MAIL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'arshwareandfragrance@gmail.com')),
+        'support_phone' => env('MAIL_SUPPORT_PHONE', '+92 3419591195'),
         'frontend_url' => env('FRONTEND_URL', 'http://localhost:9000'),
     ],
 
