@@ -6,6 +6,8 @@ namespace App\GraphQL\Queries;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\User;
+use GraphQL\Error\UserError;
 use Nodesol\LaraQL\Attributes\Query;
 
 /**
@@ -18,6 +20,18 @@ use Nodesol\LaraQL\Attributes\Query;
  *
  * Implemented as a resolver so the search is case-insensitive on SQLite and
  * MySQL alike.
+ *
+ * This one query feeds **both** the public storefront (home bands, category
+ * pages, search, related products) and the admin product table, so the
+ * management-only limits are opt-in and never inferred from the visitor:
+ *
+ *   public read            everyone's active products, whether the caller is a
+ *                          customer, a seller or an administrator
+ *   `mine: true`           only the caller's own rows (admin table)
+ *   `include_inactive`     staff only — drafts never reach a public page
+ *
+ * A signed in seller is still a customer on the storefront: they must see the
+ * whole catalogue, not just their own shelf.
  */
 #[Query(
     name: 'BrowseProducts',
@@ -56,8 +70,34 @@ class BrowseProducts
     /** @param array{} $args */
     public function __invoke($root, array $args)
     {
+        return $this->buildQuery($args)->paginate(
+            perPage: (int) ($args['first'] ?? 12),
+            page: isset($args['page']) ? (int) $args['page'] : null,
+        );
+    }
+
+    /**
+     * Build the catalog query for one request, before pagination.
+     *
+     * Split from `__invoke` so the seller scoping rules — the one genuinely
+     * error prone part of this resolver — can be asserted on the SQL they
+     * produce without a database.
+     *
+     * @param  array<string, mixed>  $args
+     * @param  User|null  $user  resolved from the request unless injected
+     */
+    public function buildQuery(array $args, ?User $user = null)
+    {
+        $user ??= auth()->user();
         $search = trim((string) ($args['search'] ?? ''));
-        $user = auth()->user();
+        $includeInactive = (bool) ($args['include_inactive'] ?? false);
+
+        // Hiding inactive rows is a management privilege. The admin table asks
+        // for them with `include_inactive: true`; a public page never does, and
+        // a draft must not be exposed just because the caller guessed the flag.
+        if ($includeInactive && ! $user?->isStaff()) {
+            throw new UserError('You must be signed in as staff to list unlisted products.');
+        }
 
         $query = Product::query()
             ->with([
@@ -70,24 +110,32 @@ class BrowseProducts
                 'variants.volume',
                 'variants.images',
             ])
-            ->unless($args['include_inactive'] ?? false, fn ($builder) => $builder->where('is_active', true))
+            ->unless($includeInactive, fn ($builder) => $builder->where('is_active', true))
             // The home page asks for the merchandised rows only; the shop
             // listing never sends this, so it keeps showing everything.
             ->when(
                 $args['featured_only'] ?? false,
                 fn ($builder) => $builder->where('is_featured', true)
             )
-            // `mine` is what the admin product table sends. It narrows the
-            // listing to the signed in user's own rows, which for a seller is
-            // their whole catalogue and for staff is their own listings only.
+            // Seller scoping is opt-in and belongs to the *management* surface
+            // only. Two things put a request on that surface:
+            //
+            //   `mine: true`        the admin product table asks for its own
+            //                       rows explicitly
+            //   `include_inactive`  the admin table's draft-inclusive listing
+            //                       (staff only, guarded above) narrows a
+            //                       seller to their own shelf
+            //
+            // A plain public read — the home bands, a category page, search,
+            // the related-products strip — deliberately carries no seller
+            // filter, so a seller signed into their own account still shops the
+            // whole catalogue exactly like a guest. Scoping that read by
+            // `isSeller()` used to empty every storefront page for them.
             ->when(
-                ($args['mine'] ?? false) && $user,
-                fn ($builder) => $builder->where('seller_id', $user->id)
-            )
-            // A seller who opens the admin table without `mine` still only ever
-            // sees their own catalogue: the scope is a no-op for staff.
-            ->when(
-                ! ($args['mine'] ?? false) && $user?->isSeller(),
+                $user !== null && (
+                    ($args['mine'] ?? false)
+                    || ($includeInactive && $user->isSeller())
+                ),
                 fn ($builder) => $builder->where('seller_id', $user->id)
             )
             ->when(
@@ -280,10 +328,7 @@ class BrowseProducts
             default => $query->latest(),
         };
 
-        return $query->paginate(
-            perPage: (int) ($args['first'] ?? 12),
-            page: isset($args['page']) ? (int) $args['page'] : null,
-        );
+        return $query;
     }
 
     /**

@@ -779,21 +779,32 @@ A seller trades their own catalogue inside the same admin panel. Selling is a
 | Concern | How it is scoped |
 | --- | --- |
 | `products.seller_id` | `CreateProduct` stamps the seller's id; administrators leave it `NULL` (shop owned) |
-| `BrowseProducts` | `mine: true` narrows to the caller's rows; a seller is always narrowed |
+| `BrowseProducts` | public read is seller-agnostic; `mine: true` (admin table) narrows to the caller's rows, and `include_inactive` is staff-only |
 | `UpdateProduct`, `DeleteProduct` | `ProductPolicy` rejects a row a seller does not own |
 | `createProductVariant`, `updateProductVariant`, `deleteProductVariant` | model hooks in `Product`/`ProductVariant` throw for foreign rows |
 | `ManageOrders` | a seller only receives orders containing their products, and only their own line items |
 | `UpdateOrderStatus` | `OrderPolicy::updateStatus` refuses orders without a seller product |
 | `AdminDashboard` | a seller's counts and revenue describe their own shop; `customers` is `0` |
 
+The scoping stops at the panel door. `BrowseProducts` also feeds the *public*
+storefront (home bands, category pages, search, related products), and a signed
+in seller is a shopper there: they see the whole active catalogue like a guest.
+Only the management flags narrow it — `mine: true` from the admin product table,
+and the draft-inclusive `include_inactive` listing, which requires staff.
+
 The `User` type exposes three hints so the SPA never has to derive them:
 `is_staff` (may open the panel), `is_seller` (scopes the panel) and
 `is_email_verified`.
 
 ```graphql
-# Seller: only their own rows, whatever they ask for
+# Panel: only their own rows
 query { BrowseProducts(first: 20, mine: true) { data { id name seller_name } } }
 query { ManageOrders(first: 20) { data { id items { product_id quantity } } } }
+```
+
+```graphql
+# Storefront: the whole active catalogue, for a seller exactly as for a guest
+query { BrowseProducts(first: 12, type: "perfume") { data { id name lowest_price } } }
 ```
 
 ### Email verification

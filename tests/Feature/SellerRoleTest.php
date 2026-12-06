@@ -6,6 +6,7 @@ use App\Mail\SellerOrderPlacedMail;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CartService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -66,6 +67,80 @@ class SellerRoleTest extends TestCase
         $names = array_column($response->json('data.BrowseProducts.data'), 'name');
 
         $this->assertSame(['Mine'], $names);
+    }
+
+    /**
+     * The storefront is not the panel.
+     *
+     * `BrowseProducts` is the only listing the public pages use, so a seller
+     * browsing the shop — home bands, a category page, search — has to see the
+     * whole catalogue, exactly like a guest. Scoping the public read by
+     * `isSeller()` used to empty every storefront page for a signed in seller.
+     */
+    public function test_a_seller_sees_the_whole_catalogue_on_the_storefront(): void
+    {
+        $seller = $this->seller();
+        $otherSeller = $this->seller();
+
+        $mine = $this->perfumeProduct(['name' => 'Mine', 'seller_id' => $seller->id]);
+        $theirs = $this->perfumeProduct(['name' => 'Theirs', 'seller_id' => $otherSeller->id]);
+        $shopOwned = $this->perfumeProduct(['name' => 'Shop owned']);
+
+        $response = $this->actingAs($seller)
+            ->graphQL(/** @lang GraphQL */ '
+                query { BrowseProducts(first: 20) { data { name } } }
+            ')
+            ->assertJsonMissingPath('errors');
+
+        $names = array_column($response->json('data.BrowseProducts.data'), 'name');
+        sort($names);
+
+        // Every active product, whoever sells it — the seller is a shopper here.
+        $this->assertSame(['Mine', 'Shop owned', 'Theirs'], $names);
+
+        // And the public read never narrows by owner, so the other two sellers'
+        // rows are genuinely present rather than merely similar.
+        $this->assertContains($theirs->name, $names);
+        $this->assertContains($shopOwned->name, $names);
+        $this->assertContains($mine->name, $names);
+    }
+
+    public function test_a_seller_can_narrow_their_storefront_view_to_their_own_rows(): void
+    {
+        $seller = $this->seller();
+        $otherSeller = $this->seller();
+
+        $this->perfumeProduct(['name' => 'Mine', 'seller_id' => $seller->id]);
+        $this->perfumeProduct(['name' => 'Theirs', 'seller_id' => $otherSeller->id]);
+
+        // `mine` is the management switch; it is what the admin table sends.
+        $response = $this->actingAs($seller)
+            ->graphQL(/** @lang GraphQL */ '
+                query { BrowseProducts(first: 20, mine: true) { data { name } } }
+            ')
+            ->assertJsonMissingPath('errors');
+
+        $names = array_column($response->json('data.BrowseProducts.data'), 'name');
+
+        $this->assertSame(['Mine'], $names);
+    }
+
+    /**
+     * A public page never asks for drafts, so the flag must not open them up.
+     */
+    public function test_a_guest_cannot_list_inactive_products(): void
+    {
+        $this->perfumeProduct(['name' => 'Live']);
+        $this->perfumeProduct(['name' => 'Draft', 'is_active' => false]);
+
+        $this->graphQL(/** @lang GraphQL */ '
+            query { BrowseProducts(first: 20, include_inactive: true) { data { name } } }
+        ')->assertGraphQLErrorMessage('You must be signed in as staff to list unlisted products.');
+
+        // Without the flag the draft simply stays hidden, which is correct.
+        $this->graphQL(/** @lang GraphQL */ '
+            query { BrowseProducts(first: 20) { data { name } } }
+        ')->assertJsonPath('data.BrowseProducts.data.0.name', 'Live');
     }
 
     public function test_a_created_product_belongs_to_the_seller(): void
@@ -265,7 +340,7 @@ class SellerRoleTest extends TestCase
     {
         $variant = $this->defaultVariant($product);
 
-        app(\App\Services\CartService::class)
+        app(CartService::class)
             ->addItem($buyer, $product->id, 1, $variant->id);
     }
 }
