@@ -110,7 +110,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@arshwearfragrance.test'),
-        'name' => env('MAIL_FROM_NAME', 'ARSH Wear & Fragrance'),
+        'name' => env('MAIL_FROM_NAME', 'ARSH Collection'),
     ],
 
     /*
@@ -129,7 +129,7 @@ return [
     */
 
     'branding' => [
-        'name' => env('MAIL_BRAND_NAME', 'ARSH Wear & Fragrance'),
+        'name' => env('MAIL_BRAND_NAME', 'ARSH Collection'),
         'support_email' => env('MAIL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'arshwareandfragrance@gmail.com')),
         'support_phone' => env('MAIL_SUPPORT_PHONE', '+92 3419591195'),
         'frontend_url' => env('FRONTEND_URL', 'http://localhost:9000'),
@@ -140,7 +140,7 @@ return [
     | Deliverability
     |--------------------------------------------------------------------------
     |
-    | A From header that looks hand written ("ARSH Wear & Fragrance
+    | A From header that looks hand written ("ARSH Collection
     | <hello@…>") reads better than a bare address, and the local part is
     | routinely scored: `no-reply@` tells a filter the mail is bulk, so the shop
     | sends from `hello@` and takes replies on `support@`.

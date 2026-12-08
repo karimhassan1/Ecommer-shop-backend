@@ -13,15 +13,14 @@ return [
     |
     */
 
-    'name' => env('MAIL_BRAND_NAME', 'ARSH Wear & Fragrance'),
+    'name' => env('MAIL_BRAND_NAME', 'ARSH Collection'),
 
     /*
-    | "ARSH" is an acronym, so it is shouted; the rest of the name is not. The
-    | shop never calls itself "Wear", so the word is written as the garment
-    | category it is: "wear & fragrance" (AP style does not capitalise the
-    | conjunction unless a name corporate chose to).
+    | The shop's name in running text ("... your ARSH Collection account").
+    | Both halves are capitalised because "Collection" is part of the trading
+    | name, not a category word.
     */
-    'sentence_name' => env('MAIL_BRAND_SENTENCE_NAME', 'ARSH wear & fragrance'),
+    'sentence_name' => env('MAIL_BRAND_SENTENCE_NAME', 'ARSH Collection'),
 
     'support_email' => env('MAIL_SUPPORT_EMAIL', 'arshwareandfragrance@gmail.com'),
 
@@ -54,7 +53,7 @@ return [
 
     'reply_to_address' => env('MAIL_REPLY_TO_ADDRESS'),
 
-    'reply_to_name' => env('MAIL_REPLY_TO_NAME', env('MAIL_BRAND_NAME', 'ARSH Wear & Fragrance')),
+    'reply_to_name' => env('MAIL_REPLY_TO_NAME', env('MAIL_BRAND_NAME', 'ARSH Collection')),
 
     // Whether a date may be appended to the subject when a customer is sent the
     // same mail twice ("... (12 Mar 2026)"), so a resend is not byte identical

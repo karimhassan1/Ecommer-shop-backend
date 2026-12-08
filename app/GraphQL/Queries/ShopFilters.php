@@ -8,6 +8,8 @@ use App\Models\Color;
 use App\Models\FabricType;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Size;
+use App\Models\Volume;
 use Nodesol\LaraQL\Attributes\Query;
 use Nodesol\LaraQL\Attributes\Type;
 
@@ -121,21 +123,57 @@ class ShopFilters
     /**
      * Size (or volume) labels in use, for the "size" filter chips.
      *
+     * This used to hydrate *every* product with *every* variant, size and
+     * volume and then de-duplicate in PHP — three queries plus a collection of
+     * the whole catalogue per request, which grows linearly with the shop. The
+     * distinct labels come straight from the two master tables instead: two
+     * indexed queries, and the database does the de-duplication.
+     *
      * @return array<int, string>
      */
     protected function sizes(?string $type): array
     {
-        $products = Product::query()
-            ->where('is_active', true)
-            ->when($type !== null, fn ($query) => $query->where('type', $type))
-            ->with(['variants.size', 'variants.volume'])
-            ->get();
+        // Perfume is sold in volumes, clothing in sizes; a mixed listing (the
+        // home page) asks with no type and needs both.
+        $wantsSizes = $type !== Product::TYPE_PERFUME;
+        $wantsVolumes = $type !== Product::TYPE_CLOTHING;
 
-        return $products
-            ->flatMap(fn (Product $product): array => $product->variants
-                ->map(fn (ProductVariant $variant): ?string => $variant->size?->name ?? $variant->volume?->label)
-                ->filter()
-                ->all())
+        $variantScope = fn ($query) => $query
+            ->where('is_active', true)
+            ->whereHas('product', fn ($product) => $product
+                ->where('is_active', true)
+                ->when($type !== null, fn ($q) => $q->where('type', $type)));
+
+        $labels = collect();
+
+        if ($wantsSizes) {
+            $labels = $labels->merge(
+                Size::query()
+                    ->whereIn('id', ProductVariant::query()
+                        ->select('size_id')
+                        ->whereNotNull('size_id')
+                        ->tap($variantScope))
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->pluck('name')
+            );
+        }
+
+        if ($wantsVolumes) {
+            $labels = $labels->merge(
+                Volume::query()
+                    ->whereIn('id', ProductVariant::query()
+                        ->select('volume_id')
+                        ->whereNotNull('volume_id')
+                        ->tap($variantScope))
+                    ->orderBy('ml')
+                    ->pluck('label')
+            );
+        }
+
+        return $labels
+            ->map(fn ($label): string => (string) $label)
+            ->filter()
             ->unique()
             ->sort()
             ->values()

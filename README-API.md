@@ -1,6 +1,6 @@
-# ARSH Wear & Fragrance API
+# ARSH Collection API
 
-GraphQL API for the ARSH Wear & Fragrance storefront and its admin panel.
+GraphQL API for the ARSH Collection storefront and its admin panel.
 
 - **Framework:** Laravel 12
 - **Schema:** Lighthouse 6 driven by PHP attributes (`nodesol/laraql`)
@@ -866,9 +866,9 @@ MAIL_SCHEME=null            # STARTTLS on 587; use smtps for 465
 MAIL_USERNAME=hello@your-domain.com
 MAIL_PASSWORD=your-app-password   # a Google App Password, never the account password
 MAIL_FROM_ADDRESS="hello@your-domain.com"
-MAIL_FROM_NAME="ARSH Wear & Fragrance"
+MAIL_FROM_NAME="ARSH Collection"
 MAIL_REPLY_TO_ADDRESS="support@your-domain.com"
-MAIL_REPLY_TO_NAME="ARSH Wear & Fragrance"
+MAIL_REPLY_TO_NAME="ARSH Collection"
 FRONTEND_URL=https://your-domain.com   # email links point here
 ```
 

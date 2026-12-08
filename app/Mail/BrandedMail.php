@@ -14,7 +14,7 @@ use Illuminate\Queue\SerializesModels;
  * no template can forget them:
  *
  *  1. the name and address in the From header are the shop's, written the way a
- *     human writes them ("ARSH Wear & Fragrance <hello@…>," not "hello@…");
+ *     human writes them ("ARSH Collection <hello@…>," not "hello@…");
  *  2. every message carries a Date and a Message-ID. Some SMTP providers leave
  *     them to the client, and a message with a missing or unusable Message-ID is
  *     one of the oldest spam signals there is;

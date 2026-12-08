@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * The transactional emails carry the shop's own name and colours.
  *
- * Customers see "ARSH Wear & Fragrance" in the header of every mail and in the
+ * Customers see "ARSH Collection" in the header of every mail and in the
  * sender field of their inbox, so both come from `config('mail.branding.name')`
  * and `config('mail.from.name')` rather than from APP_NAME. Deriving them from
  * APP_NAME used to leak whatever an older deployment had left in that variable
@@ -50,7 +50,7 @@ class EmailBrandingTest extends TestCase
         $mail->assertSeeInHtml('background:#000000;', false);
 
         // Escaped for us, so the ampersand in the name is matched as written.
-        $mail->assertSeeInHtml('ARSH Wear & Fragrance');
+        $mail->assertSeeInHtml('ARSH Collection');
         $mail->assertSeeInHtml('Hi Karim Hassan');
         $mail->assertSeeInHtml('957856');
     }
@@ -71,7 +71,7 @@ class EmailBrandingTest extends TestCase
         $mail = $this->resetCodeMail();
 
         $mail->assertDontSeeInHtml('Rosera');
-        $mail->assertSeeInHtml('ARSH Wear & Fragrance');
+        $mail->assertSeeInHtml('ARSH Collection');
     }
 
     /** The name Gmail shows next to the address is the shop's name too. */
@@ -79,7 +79,7 @@ class EmailBrandingTest extends TestCase
     {
         $from = $this->sentMessage()->getHeaders()->get('From');
 
-        $this->assertSame('ARSH Wear & Fragrance', $from->getAddresses()[0]->getName());
+        $this->assertSame('ARSH Collection', $from->getAddresses()[0]->getName());
     }
 
     /**
@@ -96,7 +96,7 @@ class EmailBrandingTest extends TestCase
         $text = (string) $message->getTextBody();
 
         $this->assertStringContainsString('957856', $text);
-        $this->assertStringContainsString('ARSH wear & fragrance', $text);
+        $this->assertStringContainsString('ARSH Collection', $text);
 
         // A text alternative is not HTML: entities must not leak into it.
         $this->assertStringNotContainsString('&amp;', $text);
