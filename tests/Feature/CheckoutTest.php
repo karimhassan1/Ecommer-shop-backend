@@ -59,6 +59,24 @@ class CheckoutTest extends TestCase
         ])->assertJsonMissingPath('errors');
     }
 
+    public function test_stock_sold_after_adding_to_cart_rolls_back_the_whole_checkout(): void
+    {
+        $buyer = User::factory()->create();
+        $first = $this->defaultVariant($this->clothingProduct());
+        $second = $this->defaultVariant($this->perfumeProduct());
+        foreach ([$first, $second] as $variant) {
+            $this->fillCart($buyer, $variant->product_id, $variant->id, 2);
+        }
+        $second->update(['stock' => 1]);
+        $this->graphQL('mutation ($address: CheckoutAddressInput!) { PlaceOrder(address: $address) { id } }', ['address' => $this->address()])
+            ->assertJsonStructure(['errors']);
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame($first->stock, $first->fresh()->stock);
+        $this->assertSame(1, $second->fresh()->stock);
+        $this->assertSame(2, $buyer->cartOrCreate()->cartItem()->count());
+        Mail::assertNothingSent();
+    }
+
     public function test_placing_an_order_creates_the_order_and_sends_a_confirmation(): void
     {
         $user = User::factory()->create();

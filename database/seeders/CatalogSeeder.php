@@ -28,6 +28,9 @@ class CatalogSeeder extends Seeder
 {
     public function run(): void
     {
+        // A standalone demo seed must create buyable variants, not empty listings.
+        $this->call(VariantMasterSeeder::class);
+
         $brands = collect(['ARSH Collection', 'D&J Collective', 'Atelier Noir'])
             ->mapWithKeys(fn (string $name): array => [
                 $name => Brand::firstOrCreate(['name' => $name]),

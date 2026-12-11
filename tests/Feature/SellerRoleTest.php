@@ -240,6 +240,44 @@ class SellerRoleTest extends TestCase
         );
     }
 
+    public function test_shared_sale_keeps_separate_merchant_statements_and_one_buyer_receipt(): void
+    {
+        Mail::fake();
+        $buyer = User::factory()->create();
+        $alice = $this->seller();
+        $bob = $this->seller();
+        $first = $this->clothingProduct(['seller_id' => $alice->id]);
+        $second = $this->perfumeProduct(['seller_id' => $bob->id]);
+        foreach ([$first, $second] as $product) {
+            $this->fillCartFor($buyer, $product);
+        }
+        $placed = $this->actingAs($buyer)->graphQL('
+            mutation ($address: CheckoutAddressInput!) { PlaceOrder(address: $address) { id items { product_id price } } }
+        ', ['address' => ['name' => 'Buyer', 'email' => 'buyer@example.com', 'phone' => '03001234567',
+            'province' => 'Punjab', 'city' => 'Lahore', 'street' => '1 Rose Ave']])->assertJsonMissingPath('errors');
+        $id = $placed->json('data.PlaceOrder.id');
+        $prices = collect($placed->json('data.PlaceOrder.items'))->pluck('price', 'product_id');
+        $this->assertCount(2, $prices);
+        foreach ([[$alice, $first], [$bob, $second]] as [$seller, $product]) {
+            $this->actingAs($seller)->graphQL('{ ManageOrders { data { shared_fulfillment total_amount items { product_id } } }
+                AdminDashboard { revenue revenue_this_month } MyOrders { paginatorInfo { total } } }')
+                ->assertJsonMissingPath('errors')->assertJsonCount(1, 'data.ManageOrders.data.0.items')
+                ->assertJsonPath('data.ManageOrders.data.0.items.0.product_id', $product->id)
+                ->assertJsonPath('data.ManageOrders.data.0.shared_fulfillment', true)
+                ->assertJsonPath('data.ManageOrders.data.0.total_amount', $prices[$product->id])
+                ->assertJsonPath('data.AdminDashboard.revenue', $prices[$product->id])
+                ->assertJsonPath('data.AdminDashboard.revenue_this_month', $prices[$product->id])
+                ->assertJsonPath('data.MyOrders.paginatorInfo.total', 0);
+            $this->graphQL('mutation ($id: ID!) { UpdateOrderStatus(id:$id, status:"on-way", tracking_number:"box") { id } }', ['id' => $id])
+                ->assertJsonStructure(['errors']);
+            Mail::assertSent(SellerOrderPlacedMail::class, fn ($mail) => $mail->hasTo($seller->email)
+                && $mail->lines->pluck('product_id')->all() === [$product->id]);
+        }
+        $this->assertDatabaseHas('orders', ['id' => $id, 'status' => Order::STATUS_PENDING, 'tracking_number' => null]);
+        $this->actingAs($this->adminUser())->graphQL('mutation ($id: ID!) { UpdateOrderStatus(id:$id, status:"on-way") { items { product_id } } }', ['id' => $id])
+            ->assertJsonMissingPath('errors')->assertJsonCount(2, 'data.UpdateOrderStatus.items');
+    }
+
     public function test_an_administrator_sees_every_order_even_through_manage_orders(): void
     {
         $admin = $this->adminUser();

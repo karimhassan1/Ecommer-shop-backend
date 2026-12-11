@@ -44,6 +44,7 @@ class FacetPreviewsTest extends TestCase
 
     public function test_every_requested_facet_comes_back_with_a_photo(): void
     {
+        config(['media.url' => 'https://media.example.test']);
         $fabric = FabricType::create(['name' => 'Lawn', 'slug' => 'lawn', 'is_active' => true]);
         $this->garmentOf('Lawn');
 
@@ -63,8 +64,8 @@ class FacetPreviewsTest extends TestCase
             ->assertJsonPath('data.FacetPreviews.fabrics.0.label', 'Lawn')
             ->assertJsonPath('data.FacetPreviews.seasons.0.key', 'season:summer')
             // The photo is the one the catalog fixture attached to the variant.
-            ->assertJsonPath('data.FacetPreviews.fabrics.0.image', 'products/test.jpg')
-            ->assertJsonPath('data.FacetPreviews.seasons.0.image', 'products/test.jpg');
+            ->assertJsonPath('data.FacetPreviews.fabrics.0.image', 'https://media.example.test/products/test.jpg')
+            ->assertJsonPath('data.FacetPreviews.seasons.0.image', 'https://media.example.test/products/test.jpg');
     }
 
     public function test_a_facet_with_nothing_in_it_returns_no_picture(): void

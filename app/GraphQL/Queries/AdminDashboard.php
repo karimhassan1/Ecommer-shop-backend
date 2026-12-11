@@ -4,6 +4,8 @@ namespace App\GraphQL\Queries;
 
 use App\Models\ContactMessage;
 use App\Models\Order;
+use App\Models\OrderItem;
+use Illuminate\Support\Facades\DB;
 use App\Models\Product;
 use App\Models\User;
 use GraphQL\Error\UserError;
@@ -61,6 +63,17 @@ class AdminDashboard
             )
             ->whereNotNull('total_amount');
 
+        $revenue = function (bool $monthly = false) use ($orders, $isSeller, $user): float {
+            $period = $orders()->when($monthly, fn ($q) => $q->whereBetween('created_at', [now()->startOfMonth(), now()]));
+            if (! $isSeller) {
+                return (float) $period->sum('total_amount');
+            }
+
+            return (float) OrderItem::whereIn('order_id', $period->select('id'))
+                ->whereHas('product', fn ($q) => $q->where('seller_id', $user->id))
+                ->sum(DB::raw('quantity * price'));
+        };
+
         return [
             'products' => $products()->count(),
             'active_products' => $products()->where('is_active', true)->count(),
@@ -73,10 +86,8 @@ class AdminDashboard
             // A seller never sees the customer book; the store side does.
             'customers' => $isSeller ? 0 : User::where('is_admin', false)->count(),
             'unread_messages' => $isSeller ? 0 : ContactMessage::where('is_read', false)->count(),
-            'revenue' => (float) $orders()->sum('total_amount'),
-            'revenue_this_month' => (float) $orders()
-                ->whereBetween('created_at', [now()->startOfMonth(), now()])
-                ->sum('total_amount'),
+            'revenue' => $revenue(),
+            'revenue_this_month' => $revenue(true),
         ];
     }
 }

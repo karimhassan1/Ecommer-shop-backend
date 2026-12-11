@@ -41,9 +41,11 @@ class ManageOrders
 
         $query = Order::query()
             ->with(['user'])
+            ->withCount('items as all_lines_count')
             // Only the lines a seller actually sells: the customer's other
             // items belong to other sellers and are none of their business.
             ->with(['items' => function ($items) use ($user): void {
+                $items->with('product');
                 if ($user->isSeller()) {
                     $items->whereHas(
                         'product',
@@ -73,9 +75,18 @@ class ManageOrders
             })
             ->latest();
 
-        return $query->paginate(
-            perPage: (int) ($args['first'] ?? 50),
+        $page = $query->paginate(
+            perPage: max(1, min(100, (int) ($args['first'] ?? 50))),
             page: isset($args['page']) ? (int) $args['page'] : null,
         );
+        if ($user->isSeller()) {
+            // A seller statement excludes other merchants and store-level charges.
+            // These are response-only attributes, never saved to the buyer's receipt.
+            foreach ($page as $order) {
+                $order->asSellerStatement();
+            }
+        }
+
+        return $page;
     }
 }

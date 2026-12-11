@@ -37,18 +37,11 @@ class OrderPolicy extends PermissionPolicy
      */
     public function updateStatus(User $user, ?Order $order = null): bool
     {
-        if ($order && $user->isSeller() && ! $this->containsSellerProduct($order, $user)) {
+        if ($user->isSeller() && (! $order || ! $order->items()->exists() ||
+            $order->items()->whereDoesntHave('product', fn ($p) => $p->where('seller_id', $user->id))->exists())) {
             return false;
         }
 
         return $this->allows($user, 'update-status');
-    }
-
-    /** Does this order include at least one product owned by the seller? */
-    protected function containsSellerProduct(Order $order, User $user): bool
-    {
-        return $order->items()
-            ->whereHas('product', fn ($product) => $product->where('seller_id', $user->id))
-            ->exists();
     }
 }

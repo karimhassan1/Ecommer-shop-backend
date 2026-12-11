@@ -57,7 +57,7 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         'rating_average' => 'Float!',
         'rating_count' => 'Int!',
         'seller_id' => 'ID',
-        'seller' => 'User @belongsTo',
+        'seller' => 'User @permission(require: ["user.view"]) @belongsTo',
         'seller_name' => 'String',
         'is_mine' => 'Boolean!',
         'brands' => '[Brand!]! @belongsToMany',

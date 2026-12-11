@@ -28,7 +28,7 @@ use Spatie\Permission\Traits\HasRoles;
     ],
     operations: [
         'query' => [
-            'query' => '@guard @find',
+            'query' => '@guard @permission(require: ["user.view"]) @find',
         ],
         'query_collection' => [
             'query' => '@guard @permission(require: ["user.view"]) @paginate(defaultCount: 10)',
@@ -48,10 +48,10 @@ use Spatie\Permission\Traits\HasRoles;
         'is_active' => 'Boolean',
         'name' => 'String!',
         'email' => 'String!',
-        'cart' => 'Cart @hasOne',
-        'cartItems' => '[CartItem!] @hasMany',
-        'orders' => '[Order!] @hasMany',
-        'products' => '[Product!] @hasMany',
+        'cart' => 'Cart @permission(require: ["user.view"]) @hasOne',
+        'cartItems' => '[CartItem!] @permission(require: ["user.view"]) @hasMany',
+        'orders' => '[Order!] @permission(require: ["order.view-all"]) @hasMany',
+        'products' => '[Product!] @permission(require: ["user.view"]) @hasMany',
         'role_list' => '[Role!]',
         'permission_list' => '[String!]',
         'is_staff' => 'Boolean',

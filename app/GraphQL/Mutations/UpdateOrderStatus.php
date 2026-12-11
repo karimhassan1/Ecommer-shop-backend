@@ -36,7 +36,7 @@ class UpdateOrderStatus
 
         // A seller may only move an order that contains one of their products.
         if (! auth()->user()?->can('updateStatus', $order)) {
-            throw new UserError('You can only update orders that contain your products.');
+            throw new UserError('Only staff can change tracking or status for an order shared by multiple sellers.');
         }
 
         $previous = $order->status;
@@ -61,6 +61,8 @@ class UpdateOrderStatus
             $this->mail->sendOrderStatusChanged($order->fresh(), $previous);
         }
 
-        return $order->fresh(['items', 'user']);
+        $result = $order->fresh(['items', 'user']);
+
+        return auth()->user()->isSeller() ? $result->asSellerStatement() : $result;
     }
 }

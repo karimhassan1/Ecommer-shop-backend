@@ -158,10 +158,6 @@ class CartService
     {
         $cart = $this->for($user);
 
-        if ($cart->cartItem()->count() === 0) {
-            throw new UserError('Your cart is empty.');
-        }
-
         $paymentMethod = (string) ($data['payment_method'] ?? Order::PAYMENT_COD);
 
         if (! $this->settings->allowsPaymentMethod($paymentMethod)) {
@@ -172,7 +168,10 @@ class CartService
             // Everything the snapshot needs is loaded up front: the product
             // (name, type) and the variant with its labels, so writing an order
             // line never fires a query per row.
+            Cart::whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $lines = $cart->cartItem()
+                ->orderBy('product_variant_id')
+                ->lockForUpdate()
                 ->with([
                     'product',
                     'variant.color',
@@ -180,6 +179,10 @@ class CartService
                     'variant.volume',
                 ])
                 ->get();
+
+            if ($lines->isEmpty()) {
+                throw new UserError('Your cart is empty.');
+            }
 
             $subtotal = (float) $lines->sum(
                 fn (CartItem $item): float => $item->quantity * $this->unitPrice($item)
@@ -246,7 +249,7 @@ class CartService
                 $this->decrementStock($line);
             }
 
-            $cart->cartItem()->delete();
+            $cart->cartItem()->whereKey($lines->modelKeys())->delete();
 
             return $order->fresh(['items.product', 'items.variant', 'user']);
         });
@@ -311,8 +314,13 @@ class CartService
     {
         $variant = $line->variant;
 
-        if ($variant) {
-            $variant->decrement('stock', min($line->quantity, $variant->stock));
+        if (! $line->product?->is_active || ! $variant || $line->quantity < 1 ||
+            ProductVariant::whereKey($variant->id)
+                ->where('product_id', $line->product_id)
+                ->where('is_active', true)
+                ->where('stock', '>=', $line->quantity)
+                ->decrement('stock', $line->quantity) !== 1) {
+            throw new UserError('An item is unavailable in the requested quantity. Please update your cart.');
         }
     }
 

@@ -51,8 +51,9 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         'cod_fee' => 'Float!',
         // Optional: many Pakistani addresses have no postal code at all.
         'postal_code' => 'String',
-        'items' => '[OrderItem!]! @hasMany',
-        'user' => 'User @belongsTo',
+        'items' => '[OrderItem!]!',
+        'shared_fulfillment' => 'Boolean!',
+        'user' => 'User @permission(require: ["user.view"]) @belongsTo',
         'status_label' => 'String!',
         'payment_method_label' => 'String!',
         'seller_ids' => '[ID!]!',
@@ -129,6 +130,21 @@ class Order extends Model
     {
         return $this->belongsToMany(Product::class, 'order_product')
             ->withPivot('quantity', 'price');
+    }
+
+    /** Response only: a merchant statement excludes shop-wide charges. */
+    public function asSellerStatement(): self
+    {
+        $this->subtotal = $this->total_amount = $this->items->sum('line_total');
+        $this->shipping_amount = $this->cod_fee = 0;
+
+        return $this;
+    }
+
+    public function getSharedFulfillmentAttribute(): bool
+    {
+        return isset($this->attributes['all_lines_count'])
+            && $this->items->count() < (int) $this->attributes['all_lines_count'];
     }
 
     public function getStatusLabelAttribute(): string

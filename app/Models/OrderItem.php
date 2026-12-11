@@ -37,7 +37,7 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         'list_price' => 'Float',
         'discount_amount' => 'Float',
         'line_total' => 'Float!',
-        'order' => 'Order @belongsTo',
+        'order' => 'Order @permission(require: ["order.view-all"]) @belongsTo',
         'product' => 'Product @belongsTo',
         'variant' => 'ProductVariant @belongsTo',
         'variant_label' => 'String',

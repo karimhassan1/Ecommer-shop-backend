@@ -37,7 +37,7 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         'rating' => 'Int!',
         'is_approved' => 'Boolean!',
         'product' => 'Product @belongsTo',
-        'user' => 'User @belongsTo',
+        'user' => 'User @permission(require: ["review.view"]) @belongsTo',
         'author_name' => 'String!',
     ],
 )]
