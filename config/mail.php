@@ -132,7 +132,7 @@ return [
         'name' => env('MAIL_BRAND_NAME', 'ARSH Collection'),
         'support_email' => env('MAIL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'arshwareandfragrance@gmail.com')),
         'support_phone' => env('MAIL_SUPPORT_PHONE', '+92 3419591195'),
-        'frontend_url' => env('FRONTEND_URL', 'http://localhost:9000'),
+        'frontend_url' => env('FRONTEND_URL', 'https://arshcollection.com'),
     ],
 
     /*

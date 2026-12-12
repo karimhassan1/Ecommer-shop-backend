@@ -29,7 +29,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
-        <env name="FRONTEND_URL" value="http://localhost:9000"/>
+        <env name="FRONTEND_URL" value="https://arshcollection.com"/>
         <!--
             Tests must never touch a real object store: the media disk is the
             local public one, and the Oracle Cloud settings are blanked so a

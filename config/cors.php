@@ -20,7 +20,7 @@ return [
     'allowed_methods' => ['*'],
 
     'allowed_origins' => array_values(array_filter([
-        env('FRONTEND_URL', 'http://localhost:9000'),
+        env('FRONTEND_URL', 'https://arshcollection.com'),
         'http://localhost:9000',
         'http://127.0.0.1:9000',
         'http://localhost:8080',

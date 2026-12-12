@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'frontend_url' => env('FRONTEND_URL', 'https://karimdev.site'),
+    'frontend_url' => env('FRONTEND_URL', 'https://arshcollection.com'),
 
     'admin_email' => env('ADMIN_EMAIL', 'karimhassan263372@gmail.com'),
 
