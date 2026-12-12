@@ -309,16 +309,20 @@ class BrowseProducts
                 }
             );
 
+        // The price sorts use the *effective* price — a usable discount
+        // (`discount_price` below `price`) replaces the list price — matching
+        // what `lowest_price` reports and what the max-price filter compares
+        // against, so a discounted product sorts by what the customer pays.
         match ((string) ($args['order_by'] ?? 'newest')) {
             'price_asc' => $query->orderBy(
                 ProductVariant::query()
-                    ->selectRaw('min(price)')
+                    ->selectRaw('min(case when discount_price is not null and discount_price < price then discount_price else price end)')
                     ->whereColumn('product_variants.product_id', 'products.id')
                     ->where('is_active', true)
             ),
             'price_desc' => $query->orderByDesc(
                 ProductVariant::query()
-                    ->selectRaw('min(price)')
+                    ->selectRaw('min(case when discount_price is not null and discount_price < price then discount_price else price end)')
                     ->whereColumn('product_variants.product_id', 'products.id')
                     ->where('is_active', true)
             ),

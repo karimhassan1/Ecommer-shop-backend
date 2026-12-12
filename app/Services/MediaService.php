@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * Single source of truth for where images are stored and how their public URL
@@ -190,8 +191,17 @@ class MediaService
             return;
         }
 
-        if ($this->disk()->exists($key)) {
-            $this->disk()->delete($key);
+        // Best effort on purpose: cleanup must never block a catalog
+        // operation. A bucket that is unreachable (or a driver missing an
+        // extension) would otherwise turn "clear this video" or "delete this
+        // product" into a 500 with the database change left unapplied. The
+        // failure is reported so the orphan can be spotted in the logs.
+        try {
+            if ($this->disk()->exists($key)) {
+                $this->disk()->delete($key);
+            }
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 
