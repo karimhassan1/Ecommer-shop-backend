@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Schema;
  *   colours — clothing variants (with the hex shown as a swatch)
  *   sizes   — clothing variants (S, M, L, 38, 40 …)
  *   volumes — perfume variants (6 ml, 12 ml, 30 ml …)
+ *
+ * The file sits *before* the product variants migration so a variant can
+ * declare its foreign keys to these lists directly.
  */
 return new class extends Migration
 {

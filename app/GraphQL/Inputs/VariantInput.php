@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace App\GraphQL\Inputs;
 
@@ -29,6 +31,9 @@ use Nodesol\LaraQL\Attributes\Input;
         'stock' => 'Int! = 0 @rules(apply:["integer","min:0"])',
         'is_default' => 'Boolean! = false',
         'is_active' => 'Boolean! = true',
+        // One optional product video per variant — the path inside the media
+        // folder that `/api/uploads?kind=video` returned. `null` clears it.
+        'video_url' => 'String @rules(apply:["nullable","max:2048"])',
         'images' => '[VariantImageInput!]!',
     ],
 )]
@@ -50,6 +55,7 @@ class VariantInput
         public int $stock = 0,
         public bool $is_default = false,
         public bool $is_active = true,
+        public ?string $video_url = null,
         public array $images = [],
     ) {}
 }

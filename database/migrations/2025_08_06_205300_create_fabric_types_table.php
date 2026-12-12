@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Schema;
  *
  * Perfume never carries one: `products.fabric_type_id` stays NULL for perfume,
  * which is why the fragrance page hides this facet entirely.
+ *
+ * The file sits *before* the products migration so the `products` table can
+ * declare its `fabric_type_id` foreign key directly.
  */
 return new class extends Migration
 {

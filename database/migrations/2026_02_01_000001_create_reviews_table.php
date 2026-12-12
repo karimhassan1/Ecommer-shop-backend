@@ -4,6 +4,14 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Customer reviews, in their final shape.
+ *
+ * A customer may leave more than one review for the same product (for example
+ * after buying it again in another colour), so the table keeps no
+ * one-review-per-customer unique index — that constraint was dropped after the
+ * shop had been running with it.
+ */
 return new class extends Migration
 {
     public function up(): void
@@ -18,8 +26,6 @@ return new class extends Migration
             $table->boolean('is_approved')->default(true);
             $table->timestamps();
 
-            // One review per customer per product keeps the average honest.
-            $table->unique(['product_id', 'user_id']);
             $table->index(['product_id', 'is_approved']);
         });
     }

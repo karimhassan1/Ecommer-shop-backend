@@ -288,7 +288,7 @@ class ProductUpdateTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* Default stays buyable                                               */
+    /* Default stays buyable */
     /* ------------------------------------------------------------------ */
 
     public function test_the_default_variant_cannot_be_deactivated(): void
@@ -336,8 +336,51 @@ class ProductUpdateTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* Photos                                                              */
+    /* Photos */
     /* ------------------------------------------------------------------ */
+
+    public function test_saving_the_product_keeps_the_variant_video(): void
+    {
+        Storage::fake('public');
+
+        $product = $this->clothingProduct();
+        $variant = $this->defaultVariant($product);
+
+        // The admin form always sends the full variant tree, video included.
+        // `VariantInput` has to carry the field — before it did, GraphQL
+        // dropped it silently and every re-save wiped the video.
+        $this->actingAs($this->adminUser())
+            ->graphQL($this->updateMutation(), [
+                'id' => (string) $product->id,
+                'variants' => [$this->row($variant, [
+                    'video_url' => 'products/clip.mp4',
+                ])],
+            ])
+            ->assertJsonMissingPath('errors');
+
+        $this->assertSame('products/clip.mp4', $variant->fresh()->video_url);
+    }
+
+    public function test_a_video_not_sent_again_is_cleared(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('products/old-clip.mp4', 'bytes');
+
+        $product = $this->clothingProduct();
+        $variant = $this->defaultVariant($product);
+        $variant->forceFill(['video_url' => 'products/old-clip.mp4'])->save();
+
+        $this->actingAs($this->adminUser())
+            ->graphQL($this->updateMutation(), [
+                'id' => (string) $product->id,
+                'variants' => [$this->row($variant)],
+            ])
+            ->assertJsonMissingPath('errors');
+
+        // The column is empty and the object left the bucket with it.
+        $this->assertNull($variant->fresh()->video_url);
+        Storage::disk('public')->assertMissing('products/old-clip.mp4');
+    }
 
     public function test_a_resubmitted_photo_keeps_its_row(): void
     {
@@ -451,7 +494,7 @@ class ProductUpdateTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* Product level fields                                                */
+    /* Product level fields */
     /* ------------------------------------------------------------------ */
 
     public function test_the_product_fields_can_be_patched_without_touching_the_variants(): void

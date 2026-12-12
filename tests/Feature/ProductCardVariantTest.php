@@ -108,6 +108,29 @@ class ProductCardVariantTest extends TestCase
             ->assertJsonPath('data.product.card_variants.0.in_stock', true);
     }
 
+    public function test_a_card_row_carries_the_variant_video(): void
+    {
+        $product = $this->clothingProduct();
+
+        $this->defaultVariant($product)->update(['video_url' => 'products/clip.mp4']);
+
+        // The card leads its gallery with the selected variant's video, so the
+        // row has to resolve the stored path to an absolute URL just like the
+        // photos do.
+        $this->graphQL(/** @lang GraphQL */ '
+            query ($id: ID) {
+                product(id: $id) {
+                    card_variants { video_url }
+                }
+            }
+        ', ['id' => (string) $product->id])
+            ->assertJsonMissingPath('errors')
+            ->assertJsonPath(
+                'data.product.card_variants.0.video_url',
+                fn (string $url): bool => str_ends_with($url, 'products/clip.mp4'),
+            );
+    }
+
     public function test_a_sold_out_combination_is_flagged_and_sorted_last(): void
     {
         $product = $this->clothingProduct();
