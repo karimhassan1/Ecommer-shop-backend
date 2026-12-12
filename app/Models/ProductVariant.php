@@ -61,6 +61,7 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         'images' => '[VariantImage!]! @hasMany',
         'image_urls' => '[String!]!',
         'primary_image' => 'String',
+        'video_url' => 'String',
     ],
 )]
 class ProductVariant extends Model
@@ -78,6 +79,7 @@ class ProductVariant extends Model
         'stock',
         'is_default',
         'is_active',
+        'video_url',
     ];
 
     /**

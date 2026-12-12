@@ -267,6 +267,8 @@ class MediaService
             'base_url' => $this->baseUrl(),
             'folder' => $this->folder(),
             'max_kb' => (int) config('media.max_kb', 5120),
+            'video_max_kb' => (int) config('media.video_max_kb', 65536),
+            'allowed_video_mimes' => (array) config('media.allowed_video_mimes', ['mp4', 'webm', 'mov']),
         ];
     }
 }

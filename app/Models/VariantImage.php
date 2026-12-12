@@ -75,6 +75,17 @@ class VariantImage extends Model
         // Works for both the local disk and Oracle / S3; `forget()` resolves a
         // resolved URL back to its object key and ignores foreign URLs.
         static::deleting(function (VariantImage $image): void {
+            // The same file can be attached to several variants; the object may
+            // only leave the bucket when the last reference goes.
+            $shared = static::query()
+                ->where('url', $image->getRawOriginal('url'))
+                ->whereKeyNot($image->getKey())
+                ->exists();
+
+            if ($shared) {
+                return;
+            }
+
             app(MediaService::class)->forget($image->getRawOriginal('url'));
         });
 

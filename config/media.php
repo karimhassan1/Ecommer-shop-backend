@@ -51,6 +51,14 @@ return [
     'allowed_mimes' => ['jpg', 'jpeg', 'png', 'webp'],
 
     /*
+     * Product videos are optional, one per variant, and bigger than photos:
+     * 64 MB by default, overridable with MEDIA_VIDEO_MAX_KB.
+     */
+    'video_max_kb' => (int) env('MEDIA_VIDEO_MAX_KB', 65536),
+
+    'allowed_video_mimes' => ['mp4', 'webm', 'mov'],
+
+    /*
     |--------------------------------------------------------------------------
     | Oracle Cloud Object Storage
     |--------------------------------------------------------------------------

@@ -189,6 +189,7 @@ class ProductVariantService
                 'stock' => $this->stock($payload['stock'] ?? 0, $label),
                 'is_active' => (bool) ($payload['is_active'] ?? true),
                 'is_default' => $isDefault,
+                'video_url' => $this->videoUrl($payload['video_url'] ?? null, $label),
                 'images' => $this->images($payload['images'] ?? [], $label),
             ];
         }
@@ -308,6 +309,37 @@ class ProductVariantService
      *
      * @return array<int, array{id: int|null, url: string, is_primary: bool}>
      */
+    /**
+     * The variant's optional product video.
+     *
+     * `null` clears it. The path must live inside the media folder — the same
+     * rule the upload endpoint enforces — so a form can never point a variant
+     * at an arbitrary object.
+     */
+    protected function videoUrl(mixed $value, string $label): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $path = trim((string) $value);
+
+        if ($path === '') {
+            return null;
+        }
+
+        $root = trim((string) config('media.folder', 'products'), '/');
+
+        if (str_contains($path, '..')
+            || ! str_starts_with(ltrim($path, '/'), $root.'/')
+            || mb_strlen($path) > 2048
+        ) {
+            throw new UserError("The video for {$label} cannot be used.");
+        }
+
+        return ltrim($path, '/');
+    }
+
     protected function images(mixed $images, string $label): array
     {
         $rows = [];
@@ -374,6 +406,14 @@ class ProductVariantService
     {
         $variant = $row['id'] !== null ? $this->existing->get($row['id']) : null;
 
+        // Replacing or clearing a video deletes the old object from the bucket:
+        // the column alone would leave an unreachable file behind.
+        $previousVideo = $variant?->video_url ?? null;
+
+        if ($previousVideo && $previousVideo !== $row['video_url']) {
+            app(MediaService::class)->forget($previousVideo);
+        }
+
         // The default flag is applied in one pass at the end, so the unique
         // index on (product_id, default_slot) never sees two defaults at once.
         $attributes = [
@@ -388,6 +428,7 @@ class ProductVariantService
             'stock' => $row['stock'],
             'is_active' => $row['is_active'],
             'is_default' => false,
+            'video_url' => $row['video_url'],
         ];
 
         if ($variant) {

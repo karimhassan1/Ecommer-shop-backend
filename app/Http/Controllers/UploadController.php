@@ -28,19 +28,40 @@ class UploadController extends Controller
             ], 403);
         }
 
-        $allowed = implode(',', (array) config('media.allowed_mimes', ['jpg', 'jpeg', 'png', 'webp']));
-        $maxKb = (int) config('media.max_kb', 5120);
+        $kind = $request->input('kind') === 'video' ? 'video' : 'image';
 
-        $request->validate([
-            'file' => ['required', 'file', 'image', "mimes:{$allowed}", "max:{$maxKb}"],
-            'folder' => ['nullable', 'string', 'max:40'],
-        ]);
+        if ($kind === 'video') {
+            // One optional product video per variant: bigger than a photo, and
+            // validated by extension (mp4 / webm / mov) rather than by the
+            // `image` rule, which would refuse it outright.
+            $allowed = implode(',', (array) config('media.allowed_video_mimes', ['mp4', 'webm', 'mov']));
+            $maxKb = (int) config('media.video_max_kb', 65536);
+
+            $request->validate([
+                'file' => ['required', 'file', "mimes:{$allowed}", "max:{$maxKb}"],
+                'folder' => ['nullable', 'string', 'max:40'],
+            ]);
+        } else {
+            $allowed = implode(',', (array) config('media.allowed_mimes', ['jpg', 'jpeg', 'png', 'webp']));
+            $maxKb = (int) config('media.max_kb', 5120);
+
+            $request->validate([
+                'file' => ['required', 'file', 'image', "mimes:{$allowed}", "max:{$maxKb}"],
+                'folder' => ['nullable', 'string', 'max:40'],
+            ]);
+        }
 
         $file = $request->file('file');
 
         // Keep the uploads grouped per shop area so the bucket stays tidy.
         $folder = trim((string) $request->input('folder', $this->media->folder()), '/');
         $folder = preg_replace('/[^a-z0-9\-\/]/i', '', $folder) ?: $this->media->folder();
+
+        // Videos live in their own folder below the media root, so the delete
+        // endpoint's folder guard keeps covering them.
+        if ($kind === 'video') {
+            $folder = trim($folder.'/videos', '/');
+        }
 
         $name = Str::uuid()->toString().'.'.strtolower($file->getClientOriginalExtension());
 

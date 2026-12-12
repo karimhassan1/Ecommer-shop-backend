@@ -552,6 +552,7 @@ class Product extends Model
                 'was_price' => $variant->is_discounted ? (float) $variant->price : null,
                 'discount_percent' => (int) $variant->discount_percent,
                 'image_urls' => array_values(array_filter($variant->image_urls)),
+                'video_url' => $variant->video_url,
             ])
             // In-stock combinations first, so a card opens on something buyable.
             ->sortByDesc(fn (array $row): bool => $row['in_stock'])
