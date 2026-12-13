@@ -103,6 +103,12 @@
         @endif
     </p>
 
+    @if ($order->transaction_id)
+        <p style="margin:0 0 24px 0;font-size:14px;line-height:22px;color:#4b5563;">
+            Payment reference: <strong>{{ $order->transaction_id }}</strong>
+        </p>
+    @endif
+
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;">
         <tr>
             <td style="border-radius:10px;background:#020b44;">

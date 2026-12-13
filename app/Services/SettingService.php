@@ -36,6 +36,7 @@ class SettingService
         'bank_details' => 'Meezan Bank · ARSH Collection · 01234567890123',
         'wallet_enabled' => '1',
         'wallet_number' => '0300 1234567 (Easypaisa)',
+        'jazzcash_number' => '0300 7654321 (JazzCash)',
         'support_email' => 'arshwareandfragrance@gmail.com',
         'support_phone' => '+92 3419591195',
     ];
@@ -57,6 +58,7 @@ class SettingService
         'bank_details' => 'string',
         'wallet_enabled' => 'bool',
         'wallet_number' => 'string',
+        'jazzcash_number' => 'string',
         'support_email' => 'string',
         'support_phone' => 'string',
     ];

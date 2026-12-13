@@ -55,6 +55,42 @@
         </tr>
     </table>
 
+    <h2 style="margin:24px 0 8px 0;font-size:15px;color:#020b44;">Delivery payment — shipping first</h2>
+    <p style="margin:0 0 16px 0;font-size:14px;line-height:22px;color:#4b5563;">
+        Your parcel is handed to the courier only once the shipping charge is
+        paid. We will contact you on <strong>{{ $order->phone }}</strong>
+        (call or WhatsApp) to collect it — or pay right now and quote your
+        transaction id on the order page so we can dispatch sooner.
+    </p>
+
+    @if (($payment['easypaisa'] ?? null) || ($payment['jazzcash'] ?? null) || ($payment['bank'] ?? null))
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px 0;border:1px solid #ece9f1;border-radius:12px;overflow:hidden;">
+            @if ($payment['easypaisa'] ?? null)
+                <tr>
+                    <td style="padding:10px 16px;font-size:13px;color:#6b7280;width:130px;border-top:1px solid #f1eef5;">EasyPaisa</td>
+                    <td style="padding:10px 16px;font-size:14px;color:#2f2f36;border-top:1px solid #f1eef5;"><strong>{{ $payment['easypaisa'] }}</strong></td>
+                </tr>
+            @endif
+            @if ($payment['jazzcash'] ?? null)
+                <tr>
+                    <td style="padding:10px 16px;font-size:13px;color:#6b7280;width:130px;border-top:1px solid #f1eef5;">JazzCash</td>
+                    <td style="padding:10px 16px;font-size:14px;color:#2f2f36;border-top:1px solid #f1eef5;"><strong>{{ $payment['jazzcash'] }}</strong></td>
+                </tr>
+            @endif
+            @if ($payment['bank'] ?? null)
+                <tr>
+                    <td style="padding:10px 16px;font-size:13px;color:#6b7280;width:130px;border-top:1px solid #f1eef5;">Bank</td>
+                    <td style="padding:10px 16px;font-size:14px;color:#2f2f36;border-top:1px solid #f1eef5;"><strong>{{ $payment['bank'] }}</strong></td>
+                </tr>
+            @endif
+        </table>
+    @endif
+
+    <p style="margin:0 0 24px 0;font-size:13px;line-height:20px;color:#6b7280;">
+        Unused items can be returned within 7 days of delivery — the return
+        shipping is charged to the customer.
+    </p>
+
     <h2 style="margin:0 0 8px 0;font-size:15px;color:#020b44;">Shipping to</h2>
     <p style="margin:0 0 24px 0;font-size:14px;line-height:22px;color:#4b5563;">
         {{ $order->name }}<br>

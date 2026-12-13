@@ -25,6 +25,7 @@ use Nodesol\LaraQL\Attributes\Mutation;
         'bank_details' => 'String @rules(apply:["max:500"])',
         'wallet_enabled' => 'Boolean',
         'wallet_number' => 'String @rules(apply:["max:120"])',
+        'jazzcash_number' => 'String @rules(apply:["max:120"])',
         'support_email' => 'String @rules(apply:["email","max:180"])',
         'support_phone' => 'String @rules(apply:["max:60"])',
     ],

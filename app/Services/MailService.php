@@ -30,6 +30,10 @@ use Throwable;
  */
 class MailService
 {
+    public function __construct(
+        private readonly SettingService $settings,
+    ) {}
+
     public function sendWelcome(User $user): void
     {
         $this->send($user->email, new WelcomeMail(
@@ -86,7 +90,10 @@ class MailService
             return;
         }
 
-        $this->send($order->email, new OrderConfirmationMail($order));
+        $this->send($order->email, new OrderConfirmationMail(
+            order: $order,
+            payment: $this->paymentInstructions(),
+        ));
 
         // The owner is told about the whole order and every seller whose
         // products are in the basket about their part. When the owner and a
@@ -96,6 +103,31 @@ class MailService
             $order,
             skipEmail: $this->sendAdminOrderNotification($order),
         );
+    }
+
+    /**
+     * The accounts a customer can send the shipping charge to.
+     *
+     * Shipping is prepaid: the shop confirms the payment on a call or
+     * WhatsApp and only then hands the parcel to the courier, so every
+     * receipt carries the accounts and the flow spelled out for the
+     * customer. Only the channels the shop has switched on are listed.
+     *
+     * @return array{easypaisa: ?string, jazzcash: ?string, bank: ?string}
+     */
+    protected function paymentInstructions(): array
+    {
+        return [
+            'easypaisa' => $this->settings->bool('wallet_enabled')
+                ? $this->settings->get('wallet_number')
+                : null,
+            'jazzcash' => $this->settings->bool('wallet_enabled')
+                ? $this->settings->get('jazzcash_number')
+                : null,
+            'bank' => $this->settings->bool('bank_enabled')
+                ? $this->settings->get('bank_details')
+                : null,
+        ];
     }
 
     /**

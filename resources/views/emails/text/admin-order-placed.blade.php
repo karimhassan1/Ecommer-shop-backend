@@ -32,6 +32,9 @@ SHIP TO
 @if ($order->email)
 {{ $order->email }}
 @endif
+@if ($order->transaction_id)
+Payment reference: {{ $order->transaction_id }}
+@endif
 
 Open admin orders: {{ $ordersUrl }}
 

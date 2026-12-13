@@ -29,6 +29,7 @@ use Nodesol\LaraQL\Attributes\Type;
         'bank_details' => 'String',
         'wallet_enabled' => 'Boolean!',
         'wallet_number' => 'String',
+        'jazzcash_number' => 'String',
         'payment_methods' => '[PaymentMethod!]!',
         'provinces' => '[Province!]!',
         'product_types' => '[ProductType!]!',
@@ -73,6 +74,7 @@ class ShopSettings
             'bank_details' => $all['bank_details'] ?? null,
             'wallet_enabled' => $this->settings->bool('wallet_enabled'),
             'wallet_number' => $all['wallet_number'] ?? null,
+            'jazzcash_number' => $all['jazzcash_number'] ?? null,
             'payment_methods' => $this->settings->paymentMethods(),
             'provinces' => $this->provinces(),
             'product_types' => collect(config('shop.product_types', []))

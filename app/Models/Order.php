@@ -98,6 +98,7 @@ class Order extends Model
         'status',
         'payment_method',
         'payment_status',
+        'transaction_id',
         'tracking_number',
         'courier',
         'shipped_at',

@@ -123,9 +123,31 @@ panel (`UpdateShopSettings`), never from config files.
 | `free_shipping_threshold` | `150`   | Orders at or above this ship free; `0` disables |
 | `shop_name`               | …       | Shown in emails and the admin panel             |
 | `support_email` / `support_phone` | … | Contact details                          |
+| `wallet_number` / `jazzcash_number` | … | The Easypaisa and JazzCash accounts the shipping charge is paid to |
+| `bank_details`            | …       | The bank account for transfer payments         |
 
 `App\Services\SettingService` reads the values through the cache and exposes
 `shippingFor($subtotal)`, which applies the free shipping rule.
+
+### Prepaid delivery
+
+Shipping is paid **before** a parcel goes out: after `PlaceOrder` the shop
+contacts the customer on the phone number from the order (call or WhatsApp)
+with the shipping amount, the customer sends it to the Easypaisa / JazzCash /
+bank account, and only then is the order handed to the courier. The accounts
+come from the settings above and are printed on the product page, the
+checkout, the order screens and in the confirmation email.
+
+The customer can quote the payment on their own order with
+`SubmitPaymentTransaction(order_id, transaction_id)` — customer only, own
+order, while it is still `pending` (the value can be corrected until the
+parcel ships). The id is stored on `orders.transaction_id`, shown to the shop
+in the admin order table and in the owner's order email, and is how the shop
+matches the payment against their statement.
+
+Returns are accepted within 7 days of delivery; **the return shipping is
+charged to the customer** — every storefront surface and the confirmation
+email say so.
 
 Every order snapshots `subtotal`, `shipping_amount` and `total_amount`, so
 changing the fee later never rewrites historical orders:
