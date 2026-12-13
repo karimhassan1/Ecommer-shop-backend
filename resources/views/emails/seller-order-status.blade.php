@@ -2,6 +2,8 @@
 
 @section('title', 'Order update')
 
+@section('preheader', 'Order #'.$order->id.' moved from '.$previousLabel.' to '.$order->status_label)
+
 @section('content')
     <h1 style="margin:0 0 16px 0;font-size:24px;color:#020b44;">Order #{{ $order->id }} is now {{ $order->status_label }}</h1>
 
@@ -14,6 +16,7 @@
         <tr style="background:#f7f5fb;">
             <th align="left" style="padding:12px 16px;font-size:12px;letter-spacing:0.6px;text-transform:uppercase;color:#6b7280;">Your item</th>
             <th align="center" style="padding:12px 16px;font-size:12px;letter-spacing:0.6px;text-transform:uppercase;color:#6b7280;">Qty</th>
+            <th align="right" style="padding:12px 16px;font-size:12px;letter-spacing:0.6px;text-transform:uppercase;color:#6b7280;">Total</th>
         </tr>
 
         @foreach ($lines as $line)
@@ -30,8 +33,20 @@
                 <td align="center" style="padding:12px 16px;font-size:14px;color:#2f2f36;border-top:1px solid #f1eef5;">
                     {{ $line->quantity }}
                 </td>
+                <td align="right" style="padding:12px 16px;font-size:14px;color:#2f2f36;border-top:1px solid #f1eef5;">
+                    {{ number_format((float) $line->line_total, 2) }}
+                </td>
             </tr>
         @endforeach
+
+        <tr>
+            <td colspan="2" align="right" style="padding:14px 16px;font-size:14px;font-weight:600;color:#020b44;border-top:1px solid #ece9f1;">
+                Your subtotal
+            </td>
+            <td align="right" style="padding:14px 16px;font-size:16px;font-weight:700;color:#cd69da;border-top:1px solid #ece9f1;">
+                {{ number_format((float) $lines->sum(fn ($line) => (float) $line->line_total), 2) }}
+            </td>
+        </tr>
     </table>
 
     @if ($order->tracking_number)
@@ -42,7 +57,7 @@
 
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;">
         <tr>
-            <td style="border-radius:10px;background:#cd69da;">
+            <td style="border-radius:10px;background:#020b44;">
                 <a href="{{ $dashboardUrl }}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">
                     Open my orders
                 </a>

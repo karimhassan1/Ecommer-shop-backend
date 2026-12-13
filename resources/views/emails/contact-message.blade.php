@@ -2,6 +2,8 @@
 
 @section('title', 'New contact message')
 
+@section('preheader', $contact->name.': '.$contact->subject)
+
 @section('content')
     <h1 style="margin:0 0 16px 0;font-size:22px;color:#020b44;">New contact message</h1>
 

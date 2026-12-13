@@ -2,6 +2,8 @@
 
 @section('title', 'Welcome')
 
+@section('preheader', 'Your account is ready — start exploring the shop.')
+
 @section('content')
     <h1 style="margin:0 0 16px 0;font-size:24px;color:#020b44;">Welcome aboard, {{ $customerName }} 🎉</h1>
 
@@ -12,7 +14,7 @@
 
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;">
         <tr>
-            <td style="border-radius:10px;background:#cd69da;">
+            <td style="border-radius:10px;background:#020b44;">
                 <a href="{{ $shopUrl }}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">
                     Start shopping
                 </a>

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\SendTransactionalEmail;
+use App\Mail\AdminOrderPlacedMail;
 use App\Mail\ContactMessageMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OrderStatusChangedMail;
@@ -87,8 +88,39 @@ class MailService
 
         $this->send($order->email, new OrderConfirmationMail($order));
 
-        // Every seller whose products are in the order is told about it too.
-        $this->sendSellerOrderNotifications($order);
+        // The owner is told about the whole order and every seller whose
+        // products are in the basket about their part. When the owner and a
+        // seller share one address, the owner's summary is the single mail
+        // that inbox receives — see sendSellerOrderNotifications.
+        $this->sendSellerOrderNotifications(
+            $order,
+            skipEmail: $this->sendAdminOrderNotification($order),
+        );
+    }
+
+    /**
+     * Tell the shop owner (`ADMIN_EMAIL`) that an order was placed.
+     *
+     * This is the one copy that always shows the *whole* order — every line,
+     * whoever sells it, plus the charges and the payment method — because the
+     * owner answers for the shop as a whole. It also covers lines that have
+     * no seller at all (shop owned products), which no seller mail reports.
+     *
+     * Returns the address the summary went to, normalised, so the seller
+     * notifications can stand down for that inbox; null when the shop did
+     * not configure an owner address.
+     */
+    public function sendAdminOrderNotification(Order $order): ?string
+    {
+        $recipient = $this->adminRecipient();
+
+        if ($recipient === null) {
+            return null;
+        }
+
+        $this->send($recipient, new AdminOrderPlacedMail($order));
+
+        return $recipient;
     }
 
     /**
@@ -97,8 +129,15 @@ class MailService
      * A single order can span several sellers, so the lines are grouped by
      * product owner and each seller receives only their own lines plus the
      * shipping address — never the whole basket.
+     *
+     * `$skipEmail` is the address that has already been told about the order
+     * (the owner's copy, see sendAdminOrderNotification): when the owner and
+     * a seller are the same person — one inbox wearing two hats — the owner's
+     * summary stands in for the seller's copy instead of doubling it. The
+     * same guard keeps two seller accounts that share an address from each
+     * receiving the other's notice.
      */
-    public function sendSellerOrderNotifications(Order $order): void
+    public function sendSellerOrderNotifications(Order $order, ?string $skipEmail = null): void
     {
         $order->loadMissing('items.product.seller');
 
@@ -107,12 +146,24 @@ class MailService
             fn ($line): bool => $line->product?->seller_id !== null
         );
 
+        $alreadyNotified = $skipEmail === null ? [] : [$skipEmail];
+
         foreach ($lines->groupBy(fn ($line): int => (int) $line->product->seller_id) as $sellerId => $sellerLines) {
             $seller = $sellerLines->first()->product->seller;
 
             if (! $seller || ! $seller->email) {
                 continue;
             }
+
+            // Comparison is on the normalised address; the mail itself still
+            // goes to the address exactly as the account holds it.
+            $recipient = mb_strtolower(trim($seller->email));
+
+            if (in_array($recipient, $alreadyNotified, true)) {
+                continue;
+            }
+
+            $alreadyNotified[] = $recipient;
 
             $this->send($seller->email, new SellerOrderPlacedMail(
                 order: $order,
@@ -123,6 +174,17 @@ class MailService
                 ),
             ));
         }
+    }
+
+    /**
+     * The owner's address, normalised for comparison, or null when the shop
+     * did not configure one (`ADMIN_EMAIL`).
+     */
+    protected function adminRecipient(): ?string
+    {
+        $recipient = mb_strtolower(trim((string) config('app.admin_email')));
+
+        return $recipient !== '' ? $recipient : null;
     }
 
     public function sendOrderStatusChanged(Order $order, string $previousStatus): void

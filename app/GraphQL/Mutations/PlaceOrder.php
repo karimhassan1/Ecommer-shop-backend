@@ -47,8 +47,9 @@ class PlaceOrder
 
         $order = $this->cart->checkout(auth()->user(), $data);
 
-        // The customer gets a receipt and every seller whose products are in
-        // the basket is notified — see MailService::sendOrderConfirmation.
+        // The customer gets a receipt, the shop owner a full summary of the
+        // order, and every seller whose products are in the basket is told
+        // about their part — see MailService::sendOrderConfirmation.
         $this->mail->sendOrderConfirmation($order);
 
         return $order;

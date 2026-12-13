@@ -2,6 +2,8 @@
 
 @section('title', 'Order confirmed')
 
+@section('preheader', 'Order #'.$order->id.' is confirmed — '.number_format((float) $order->total_amount, 2).' in total.')
+
 @section('content')
     <h1 style="margin:0 0 8px 0;font-size:24px;color:#020b44;">Thank you for your order!</h1>
 

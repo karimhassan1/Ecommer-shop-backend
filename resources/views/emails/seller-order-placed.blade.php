@@ -2,6 +2,8 @@
 
 @section('title', 'New order')
 
+@section('preheader', 'Order #'.$order->id.' includes your products — please prepare them for dispatch.')
+
 @section('content')
     <h1 style="margin:0 0 8px 0;font-size:24px;color:#020b44;">You have a new order</h1>
 

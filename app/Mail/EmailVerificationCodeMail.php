@@ -35,6 +35,7 @@ class EmailVerificationCodeMail extends BrandedMail
                 'customerName' => $this->customerName,
                 'code' => $this->code,
                 'expiresInMinutes' => $this->expiresInMinutes,
+                'verifyUrl' => rtrim((string) config('app.frontend_url'), '/').'/auth/verify-email',
             ],
         );
     }

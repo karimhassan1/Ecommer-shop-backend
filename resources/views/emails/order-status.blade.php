@@ -2,6 +2,8 @@
 
 @section('title', 'Order update')
 
+@section('preheader', 'Order #'.$order->id.' is now '.$statusLabel)
+
 @section('content')
     <h1 style="margin:0 0 16px 0;font-size:24px;color:#020b44;">Your order is now {{ $statusLabel }}</h1>
 
@@ -23,12 +25,12 @@
     @endif
 
     <p style="margin:0 0 20px 0;font-size:15px;line-height:24px;color:#4b5563;">
-        Order total: <strong>${{ number_format((float) $order->total_amount, 2) }}</strong>
+        Order total: <strong>{{ number_format((float) $order->total_amount, 2) }}</strong>
     </p>
 
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;">
         <tr>
-            <td style="border-radius:10px;background:#cd69da;">
+            <td style="border-radius:10px;background:#020b44;">
                 <a href="{{ $accountUrl }}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">
                     View order details
                 </a>

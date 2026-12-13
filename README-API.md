@@ -845,12 +845,19 @@ The rules live in `App\Services\VerificationCodeService`:
 
 ### Order emails
 
-`PlaceOrder` sends two kinds of mail:
+`PlaceOrder` sends three kinds of mail:
 
 | Recipient | Mailable | Content |
 | --- | --- | --- |
 | the customer | `OrderConfirmationMail` | the full receipt |
+| the shop owner (`ADMIN_EMAIL`) | `AdminOrderPlacedMail` | the whole order — every line with its seller, the charges, the payment method and the shipping address |
 | each seller | `SellerOrderPlacedMail` | only **their** lines, their subtotal and the shipping address |
+
+One inbox never receives the same order twice: when the owner's address is
+also one of the sellers' (the owner sells their own products), the owner's
+summary stands in for that seller's copy, so the shared address receives a
+single mail. A seller without an email address and an unset `ADMIN_EMAIL`
+are simply skipped.
 
 A status change sends `OrderStatusChangedMail` to the customer and
 `SellerOrderStatusMail` to every seller in the order. Mail failures are logged
@@ -870,6 +877,7 @@ MAIL_FROM_NAME="ARSH Collection"
 MAIL_REPLY_TO_ADDRESS="support@your-domain.com"
 MAIL_REPLY_TO_NAME="ARSH Collection"
 FRONTEND_URL=https://your-domain.com   # email links point here
+ADMIN_EMAIL=owner@your-domain.com      # the owner's copy of every order and contact message
 ```
 
 ### Stopping mail from landing in spam
@@ -978,6 +986,7 @@ lets an SMTP failure break an API call (it logs a warning instead).
 | `EmailVerificationMail`      | registration, `ResendVerificationEmail` |
 | `PasswordResetMail`          | `ForgotPassword`                     |
 | `OrderConfirmationMail`      | `PlaceOrder`                         |
+| `AdminOrderPlacedMail`       | `PlaceOrder` (to `ADMIN_EMAIL`)      |
 | `OrderStatusChangedMail`     | `UpdateOrderStatus`                  |
 | `ContactMessageMail`         | `SubmitContactMessage` (to `ADMIN_EMAIL`) |
 

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\EmailVerificationCodeMail;
 use App\Mail\OrderConfirmationMail;
+use App\Mail\PasswordResetCodeMail;
 use App\Mail\SellerOrderPlacedMail;
 use App\Models\Order;
 use App\Models\User;
@@ -112,5 +114,46 @@ class EmailLinksTest extends TestCase
         );
         $this->assertStringNotContainsString('karimdev.site', $sellerMail);
         $this->assertStringNotContainsString('localhost:9000', $sellerMail);
+    }
+
+    /**
+     * The six digit code mails point at the screen where the code is typed.
+     *
+     * The code alone was a dead end for anyone reading the mail on a laptop:
+     * there was no hint where it belongs. The links go to the same SPA screens
+     * the verification and reset flows already use.
+     */
+    public function test_the_code_mails_link_to_the_screens_where_the_code_is_entered(): void
+    {
+        $verify = (string) (new EmailVerificationCodeMail('Isabella', '957856', 15))->render();
+
+        $this->assertStringContainsString('https://arshcollection.com/auth/verify-email', $verify);
+
+        $reset = (string) (new PasswordResetCodeMail('Isabella', '957856', 15))->render();
+
+        $this->assertStringContainsString('https://arshcollection.com/reset-password', $reset);
+        $this->assertStringNotContainsString('localhost:9000', $verify.$reset);
+        $this->assertStringNotContainsString('karimdev.site', $verify.$reset);
+    }
+
+    /**
+     * A query-string URL must survive the plain text part unescaped.
+     *
+     * `{{ }}` rewrote the reset link's `&` into `&amp;`, so the copy-paste
+     * fallback broke the moment the link carried a second parameter. The text
+     * part prints the URL unescaped, and this pins it.
+     */
+    public function test_the_reset_link_keeps_its_query_string_in_the_text_part(): void
+    {
+        $resetUrl = 'https://arshcollection.com/reset-password?token=abc123&email=isabella%40example.com';
+
+        $text = view('emails.text.reset-password', [
+            'customerName' => 'Isabella',
+            'resetUrl' => $resetUrl,
+            'expiresInMinutes' => 60,
+        ])->render();
+
+        $this->assertStringContainsString($resetUrl, $text);
+        $this->assertStringNotContainsString('&amp;', $text);
     }
 }

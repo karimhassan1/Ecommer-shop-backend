@@ -2,6 +2,8 @@
 
 @section('title', 'Your password reset code')
 
+@section('preheader', 'Your code is inside — it expires in '.$expiresInMinutes.' minutes.')
+
 @section('content')
     <h1 style="margin:0 0 16px 0;font-size:24px;color:#020b44;">Reset your password</h1>
 
@@ -27,6 +29,11 @@
         Enter this code on the reset page, pick a new password and you are done.
         The code expires in <strong>{{ $expiresInMinutes }} minutes</strong> and can
         only be used once.
+    </p>
+
+    <p style="margin:0 0 16px 0;font-size:14px;line-height:22px;color:#4b5563;">
+        <a href="{{ $resetUrl }}" style="color:#cd69da;font-weight:600;text-decoration:none;">Open the reset page</a>
+        to enter the code and choose a new password.
     </p>
 
     <p style="margin:0;font-size:13px;line-height:20px;color:#9aa0ac;">

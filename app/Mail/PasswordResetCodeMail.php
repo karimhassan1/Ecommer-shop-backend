@@ -39,6 +39,7 @@ class PasswordResetCodeMail extends BrandedMail
                 'customerName' => $this->customerName,
                 'code' => $this->code,
                 'expiresInMinutes' => $this->expiresInMinutes,
+                'resetUrl' => rtrim((string) config('app.frontend_url'), '/').'/reset-password',
             ],
         );
     }

@@ -11,6 +11,8 @@ YOUR ITEMS
   Qty {{ $line->quantity }} = {{ number_format((float) $line->line_total, 2) }}
 @endforeach
 
+Your subtotal: {{ number_format((float) $lines->sum(fn ($line) => (float) $line->line_total), 2) }}
+
 Open my orders: {{ $dashboardUrl }}
 
 @include('emails.text.footer')
