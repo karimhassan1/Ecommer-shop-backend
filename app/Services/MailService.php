@@ -9,6 +9,7 @@ use App\Mail\OrderConfirmationMail;
 use App\Mail\OrderStatusChangedMail;
 use App\Mail\PasswordResetCodeMail;
 use App\Mail\PasswordResetMail;
+use App\Mail\PaymentSubmittedMail;
 use App\Mail\SellerOrderPlacedMail;
 use App\Mail\SellerOrderStatusMail;
 use App\Mail\WelcomeMail;
@@ -103,6 +104,25 @@ class MailService
             $order,
             skipEmail: $this->sendAdminOrderNotification($order),
         );
+    }
+
+    /**
+     * Tell the owner the customer says they have paid.
+     *
+     * The transaction id quoted here is what the owner matches against the
+     * EasyPaisa / JazzCash / bank statement before dispatching. `$previous`
+     * is set when the customer corrected an earlier id, so the owner knows
+     * which reference is stale.
+     */
+    public function sendPaymentSubmitted(Order $order, ?string $previous = null): void
+    {
+        $recipient = $this->adminRecipient();
+
+        if ($recipient === null) {
+            return;
+        }
+
+        $this->send($recipient, new PaymentSubmittedMail($order, $previous));
     }
 
     /**

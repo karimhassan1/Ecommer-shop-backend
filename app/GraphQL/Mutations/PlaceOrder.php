@@ -6,6 +6,7 @@ use App\Services\CartService;
 use App\Services\GeoService;
 use App\Services\MailService;
 use App\Support\Address;
+use App\Support\TransactionId;
 use GraphQL\Error\UserError;
 use Nodesol\LaraQL\Attributes\Mutation;
 
@@ -24,6 +25,7 @@ use Nodesol\LaraQL\Attributes\Mutation;
     query: '@field(resolver:"PlaceOrder") @guard',
     inputs: [
         'address' => 'CheckoutAddressInput! @spread',
+        'transaction_id' => 'String @rules(apply:["nullable","max:60"])',
     ],
     return_type: 'Order!',
 )]
@@ -45,11 +47,33 @@ class PlaceOrder
 
         $data = $this->validatedAddress($args);
 
+        // The customer may have sent the shipping payment already and quote
+        // the transaction id right here at checkout. It is validated before
+        // checkout runs, so a mistyped id never creates — and then fails — an
+        // order.
+        $transactionId = null;
+
+        if (isset($args['transaction_id']) && trim((string) $args['transaction_id']) !== '') {
+            $transactionId = TransactionId::normalise((string) $args['transaction_id']);
+
+            if ($transactionId === null) {
+                throw new UserError(
+                    'That payment id does not look right. Use the transaction id from your EasyPaisa, JazzCash or bank receipt.'
+                );
+            }
+        }
+
         $order = $this->cart->checkout(auth()->user(), $data);
 
+        if ($transactionId !== null) {
+            $order->transaction_id = $transactionId;
+            $order->save();
+        }
+
         // The customer gets a receipt, the shop owner a full summary of the
-        // order, and every seller whose products are in the basket is told
-        // about their part — see MailService::sendOrderConfirmation.
+        // order (with the payment reference when it was quoted), and every
+        // seller whose products are in the basket is told about their part —
+        // see MailService::sendOrderConfirmation.
         $this->mail->sendOrderConfirmation($order);
 
         return $order;

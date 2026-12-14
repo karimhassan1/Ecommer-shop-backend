@@ -3,6 +3,8 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\Order;
+use App\Services\MailService;
+use App\Support\TransactionId;
 use GraphQL\Error\UserError;
 use Nodesol\LaraQL\Attributes\Mutation;
 
@@ -16,7 +18,9 @@ use Nodesol\LaraQL\Attributes\Mutation;
  *
  * A customer may only stamp their own order, and only while it is still
  * pending — once the parcel is with the courier the reference is history.
- * Submitting again replaces the value, so a mistyped id can be corrected.
+ * Submitting again replaces the value, so a mistyped id can be corrected;
+ * every submission (new or corrected) emails the shop owner, who verifies it
+ * against the statement and dispatches.
  */
 #[Mutation(
     name: ' ',
@@ -29,6 +33,8 @@ use Nodesol\LaraQL\Attributes\Mutation;
 )]
 class SubmitPaymentTransaction
 {
+    public function __construct(private readonly MailService $mail) {}
+
     /** @param array{} $args */
     public function __invoke($root, array $args)
     {
@@ -46,37 +52,22 @@ class SubmitPaymentTransaction
             );
         }
 
-        $transactionId = $this->normalised((string) $args['transaction_id']);
+        $transactionId = TransactionId::normalise((string) $args['transaction_id']);
 
-        if ($transactionId === '') {
+        if ($transactionId === null) {
             throw new UserError('Please enter the transaction id from your payment app.');
         }
+
+        $previous = $order->transaction_id;
 
         $order->transaction_id = $transactionId;
         $order->save();
 
+        // The owner verifies the id against the statement and dispatches —
+        // tell them right away, also when the customer corrected an earlier
+        // reference (the stale one travels along in the mail).
+        $this->mail->sendPaymentSubmitted($order, $previous);
+
         return $order;
-    }
-
-    /**
-     * Tidy what the customer pasted: single spaces, nothing weird at the ends.
-     *
-     * Payment apps print ids like "TID 987654321012" or "EP-987654321", so
-     * letters, digits, spaces and a few separators are accepted — anything
-     * longer than sixty characters is a screenshot pasted as text, not an id.
-     */
-    protected function normalised(string $transactionId): string
-    {
-        $transactionId = trim(preg_replace('/\s+/u', ' ', $transactionId));
-
-        if ($transactionId === '' || strlen($transactionId) < 4 || strlen($transactionId) > 60) {
-            return '';
-        }
-
-        if (preg_match('/^[\w\-\s\/\.#]+$/u', $transactionId) !== 1) {
-            return '';
-        }
-
-        return $transactionId;
     }
 }
