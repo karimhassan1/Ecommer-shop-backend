@@ -6,12 +6,18 @@ use App\Services\CartService;
 use App\Services\GeoService;
 use App\Services\MailService;
 use App\Support\Address;
-use App\Support\TransactionId;
 use GraphQL\Error\UserError;
 use Nodesol\LaraQL\Attributes\Mutation;
 
 /**
- * Place an order from the authenticated customer's cart.
+ * Place an order — signed in or as a guest.
+ *
+ * A signed in customer checks out with the cart the server keeps for them.
+ * A guest sends the bag their browser kept (as `items`) and the delivery
+ * details typed on the checkout page; the order is then addressed by those
+ * details and the confirmation mail goes to the email they entered. Nothing
+ * about the guest's lines is trusted: CartService re-reads every product,
+ * variant, price and stock level server side.
  *
  * Shipping and any cash-on-delivery charge are computed server side from the
  * admin configured settings, never trusted from the client.
@@ -22,10 +28,10 @@ use Nodesol\LaraQL\Attributes\Mutation;
  */
 #[Mutation(
     name: ' ',
-    query: '@field(resolver:"PlaceOrder") @guard',
+    query: '@field(resolver:"PlaceOrder")',
     inputs: [
         'address' => 'CheckoutAddressInput! @spread',
-        'transaction_id' => 'String @rules(apply:["nullable","max:60"])',
+        'items' => '[GuestCartLineInput!]',
     ],
     return_type: 'Order!',
 )]
@@ -47,33 +53,18 @@ class PlaceOrder
 
         $data = $this->validatedAddress($args);
 
-        // The customer may have sent the shipping payment already and quote
-        // the transaction id right here at checkout. It is validated before
-        // checkout runs, so a mistyped id never creates — and then fails — an
-        // order.
-        $transactionId = null;
+        $user = auth()->user();
 
-        if (isset($args['transaction_id']) && trim((string) $args['transaction_id']) !== '') {
-            $transactionId = TransactionId::normalise((string) $args['transaction_id']);
+        // Signed in: the server's own cart is the bag. Guest: the browser bag
+        // travels with the mutation and is validated line by line.
+        $order = $user
+            ? $this->cart->checkout($user, $data)
+            : $this->cart->checkoutGuest((array) ($args['items'] ?? []), $data);
 
-            if ($transactionId === null) {
-                throw new UserError(
-                    'That payment id does not look right. Use the transaction id from your EasyPaisa, JazzCash or bank receipt.'
-                );
-            }
-        }
-
-        $order = $this->cart->checkout(auth()->user(), $data);
-
-        if ($transactionId !== null) {
-            $order->transaction_id = $transactionId;
-            $order->save();
-        }
-
-        // The customer gets a receipt, the shop owner a full summary of the
-        // order (with the payment reference when it was quoted), and every
-        // seller whose products are in the basket is told about their part —
-        // see MailService::sendOrderConfirmation.
+        // The customer gets a receipt at the address on the order, the shop
+        // owner a full summary of the order, and every seller whose products
+        // are in the basket is told about their part — see
+        // MailService::sendOrderConfirmation.
         $this->mail->sendOrderConfirmation($order);
 
         return $order;

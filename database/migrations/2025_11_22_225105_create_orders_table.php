@@ -22,7 +22,12 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+
+            // Nullable: a guest who checks out without an account places an
+            // order with no user at all — their name, phone and email are
+            // typed on the checkout page and live on the order itself.
+            // Deleting an account keeps its orders and detaches the link.
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
 
             // The delivery address as typed at checkout. The postal code is a
             // free-form optional string: some codes have leading zeros and many

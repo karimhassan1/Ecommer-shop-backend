@@ -16,9 +16,9 @@ ITEMS
 
 Total: {{ number_format((float) $order->total_amount, 2) }}
 
-DELIVERY PAYMENT — SHIPPING FIRST
-The parcel is handed to the courier only once the shipping charge is paid.
-We will call or WhatsApp you on {{ $order->phone }} to collect it.
+PAYMENT & DELIVERY
+Your order is confirmed and being prepared for dispatch.
+We will call or WhatsApp you on {{ $order->phone }} if we need anything.
 @if (!empty($payment['easypaisa']))
 EasyPaisa: {{ $payment['easypaisa'] }}
 @endif
@@ -28,7 +28,6 @@ JazzCash: {{ $payment['jazzcash'] }}
 @if (!empty($payment['bank']))
 Bank: {{ $payment['bank'] }}
 @endif
-Paid already? Add your transaction id on the order page so we can dispatch sooner.
 
 Returns: unused items can be returned within 7 days of delivery — the return
 shipping is charged to the customer.

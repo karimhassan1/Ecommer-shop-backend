@@ -55,12 +55,11 @@
         </tr>
     </table>
 
-    <h2 style="margin:24px 0 8px 0;font-size:15px;color:#020b44;">Delivery payment — shipping first</h2>
+    <h2 style="margin:24px 0 8px 0;font-size:15px;color:#020b44;">Payment &amp; delivery</h2>
     <p style="margin:0 0 16px 0;font-size:14px;line-height:22px;color:#4b5563;">
-        Your parcel is handed to the courier only once the shipping charge is
-        paid. We will contact you on <strong>{{ $order->phone }}</strong>
-        (call or WhatsApp) to collect it — or pay right now and quote your
-        transaction id on the order page so we can dispatch sooner.
+        Your order is confirmed and being prepared for dispatch. We will
+        contact you on <strong>{{ $order->phone }}</strong> (call or WhatsApp)
+        if we need anything to get it to you.
     </p>
 
     @if (($payment['easypaisa'] ?? null) || ($payment['jazzcash'] ?? null) || ($payment['bank'] ?? null))

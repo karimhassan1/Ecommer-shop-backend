@@ -10,10 +10,10 @@ class OrderConfirmationMail extends BrandedMail
 {
     /**
      * @param  array{easypaisa?: ?string, jazzcash?: ?string, bank?: ?string}  $payment
-     *        The accounts the shipping charge (or a transfer) can be paid to,
-     *        filled in by MailService from the shop settings. Empty when the
-     *        mailable is built by hand (tests), in which case the payment
-     *        section renders without the account list.
+     *        The accounts a transfer can be paid to, filled in by MailService
+     *        from the shop settings. Empty when the mailable is built by hand
+     *        (tests), in which case the payment section renders without the
+     *        account list.
      */
     public function __construct(
         public Order $order,

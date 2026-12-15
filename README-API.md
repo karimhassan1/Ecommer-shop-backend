@@ -72,7 +72,8 @@ Gates for coarse checks: `admin`, `manage-catalog`, `manage-orders`,
 | `Register`, `Login`, `ForgotPassword`, `ConfirmForgotPassword`, `VerifyEmail` | ✅ | ✅ | ✅ |
 | `me`, `MyCart`, `MyOrders`        | ❌    | ✅   | ✅    |
 | `SubmitReview`, `DeleteReview`    | ❌    | ✅   | ✅    |
-| `AddToCart`, `UpdateCartItem`, `RemoveCartItem`, `MergeGuestCart`, `PlaceOrder` | ❌ | ✅ | ✅ |
+| `AddToCart`, `UpdateCartItem`, `RemoveCartItem`, `MergeGuestCart` | ❌ | ✅ | ✅ |
+| `PlaceOrder` (guest sends `items`) | ✅ | ✅ | ✅ |
 | `UpdateProfile`, `ResetPassword`, `ResendVerificationEmail` | ❌ | ✅ | ✅ |
 | `SendEmailVerificationCode`, `VerifyEmailCode`, `EmailVerificationStatus` | ❌ | ✅ | ✅ |
 | `users`, `carts`, `cart_items` (listings) | ❌ | ❌ | ✅ |
@@ -129,21 +130,20 @@ panel (`UpdateShopSettings`), never from config files.
 `App\Services\SettingService` reads the values through the cache and exposes
 `shippingFor($subtotal)`, which applies the free shipping rule.
 
-### Prepaid delivery
+### Delivery, not pre-payment
 
-Shipping is paid **before** a parcel goes out: after `PlaceOrder` the shop
-contacts the customer on the phone number from the order (call or WhatsApp)
-with the shipping amount, the customer sends it to the Easypaisa / JazzCash /
-bank account, and only then is the order handed to the courier. The accounts
-come from the settings above and are printed on the product page, the
-checkout, the order screens and in the confirmation email.
+There is **no pay-first gate**: an order is dispatched as soon as the shop
+processes it — a customer never has to send the shipping charge (or anything
+else) before their order moves. How the customer pays for the order is the
+payment method they chose at checkout (cash on delivery, or a transfer with
+the account details shown on the checkout, the order screens and in the
+confirmation email).
 
-The customer can quote the payment on their own order with
-`SubmitPaymentTransaction(order_id, transaction_id)` — customer only, own
-order, while it is still `pending` (the value can be corrected until the
-parcel ships). The id is stored on `orders.transaction_id`, shown to the shop
-in the admin order table and in the owner's order email, and is how the shop
-matches the payment against their statement.
+Checkout is open to **guests**: a signed in customer checks out with the cart
+the server keeps, and a guest sends the bag their browser kept
+(`PlaceOrder(address, items)`) together with the delivery details typed on the
+checkout page. A guest order carries no user — it is addressed by the name,
+phone and email on the order, and the confirmation mail goes to that email.
 
 Returns are accepted within 7 days of delivery; **the return shipping is
 charged to the customer** — every storefront surface and the confirmation

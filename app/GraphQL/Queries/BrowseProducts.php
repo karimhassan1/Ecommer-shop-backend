@@ -38,6 +38,7 @@ use Nodesol\LaraQL\Attributes\Query;
     query: '@field(resolver:"BrowseProducts")',
     filters: [
         'search: String',
+        'name_only: Boolean! = false',
         'type: String',
         'audience: String',
         'category_id: ID',
@@ -284,13 +285,23 @@ class BrowseProducts
                         });
                 });
             })
-            ->when($search !== '', function ($builder) use ($search): void {
+            ->when($search !== '', function ($builder) use ($search, $args): void {
                 $term = '%'.strtolower($search).'%';
 
-                $builder->where(function ($nested) use ($term): void {
-                    $nested->whereRaw('lower(name) like ?', [$term])
-                        ->orWhereRaw('lower(coalesce(description, \'\')) like ?', [$term])
-                        ->orWhereRaw('lower(coalesce(fabric, \'\')) like ?', [$term]);
+                // The type-ahead dropdown (`name_only: true`) matches the
+                // product *name* only: a suggestion has to visibly contain
+                // what the shopper typed, or it reads as a bug. A fabric or a
+                // description mentioning the term is a listing-page concern,
+                // not a suggestion-row one.
+                $nameOnly = (bool) ($args['name_only'] ?? false);
+
+                $builder->where(function ($nested) use ($term, $nameOnly): void {
+                    $nested->whereRaw('lower(name) like ?', [$term]);
+
+                    if (! $nameOnly) {
+                        $nested->orWhereRaw('lower(coalesce(description, \'\')) like ?', [$term])
+                            ->orWhereRaw('lower(coalesce(fabric, \'\')) like ?', [$term]);
+                    }
                 });
             })
             // Size / volume chips: a product matches when any active variant
@@ -328,11 +339,32 @@ class BrowseProducts
             ),
             'name_asc' => $query->orderBy('name'),
             'rating' => $query->orderByDesc('rating_average')->orderByDesc('rating_count'),
+            // The suggestions' order: the exact name first, then the name that
+            // starts with the term, then anything containing it — so the row
+            // the shopper meant is the first one they read.
+            'relevance' => $query
+                ->orderByRaw('lower(name) = ? desc', [$this->searchTerm($args)])
+                ->orderByRaw('lower(name) like ? desc', [$this->searchTerm($args, true)])
+                ->orderBy('name'),
             'oldest' => $query->oldest(),
             default => $query->latest(),
         };
 
         return $query;
+    }
+
+    /**
+     * The search term as the relevance sort binds it.
+     *
+     * With `$prefix` the term becomes "term%", matching the names that start
+     * with what the shopper typed; without it, only the exact (lower-cased)
+     * name itself matches.
+     */
+    protected function searchTerm(array $args, bool $prefix = false): string
+    {
+        $term = strtolower(trim((string) ($args['search'] ?? '')));
+
+        return $prefix ? $term.'%' : $term;
     }
 
     /**

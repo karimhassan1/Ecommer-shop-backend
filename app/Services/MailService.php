@@ -9,7 +9,6 @@ use App\Mail\OrderConfirmationMail;
 use App\Mail\OrderStatusChangedMail;
 use App\Mail\PasswordResetCodeMail;
 use App\Mail\PasswordResetMail;
-use App\Mail\PaymentSubmittedMail;
 use App\Mail\SellerOrderPlacedMail;
 use App\Mail\SellerOrderStatusMail;
 use App\Mail\WelcomeMail;
@@ -107,31 +106,10 @@ class MailService
     }
 
     /**
-     * Tell the owner the customer says they have paid.
+     * The accounts the customer can pay on, for the method they chose.
      *
-     * The transaction id quoted here is what the owner matches against the
-     * EasyPaisa / JazzCash / bank statement before dispatching. `$previous`
-     * is set when the customer corrected an earlier id, so the owner knows
-     * which reference is stale.
-     */
-    public function sendPaymentSubmitted(Order $order, ?string $previous = null): void
-    {
-        $recipient = $this->adminRecipient();
-
-        if ($recipient === null) {
-            return;
-        }
-
-        $this->send($recipient, new PaymentSubmittedMail($order, $previous));
-    }
-
-    /**
-     * The accounts a customer can send the shipping charge to.
-     *
-     * Shipping is prepaid: the shop confirms the payment on a call or
-     * WhatsApp and only then hands the parcel to the courier, so every
-     * receipt carries the accounts and the flow spelled out for the
-     * customer. Only the channels the shop has switched on are listed.
+     * Only the channels the shop has switched on are listed, so the receipt
+     * never advertises an account the shop has turned off.
      *
      * @return array{easypaisa: ?string, jazzcash: ?string, bank: ?string}
      */

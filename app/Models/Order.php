@@ -45,6 +45,8 @@ use Nodesol\LaraQL\Attributes\Model as AttributesModel;
         ],
     ],
     type_override: [
+        // Nullable: a guest order has no account behind it.
+        'user_id' => 'ID',
         'total_amount' => 'Float!',
         'subtotal' => 'Float!',
         'shipping_amount' => 'Float!',
